@@ -123,3 +123,13 @@ Prompt: "kannst du auf ssh umstellen?"
   liefen nicht mit (sie reagieren nur auf `develop`).
 - TODO-Punkt „Ersten GitHub-Actions-Build prüfen“ erledigt und entfernt.
 
+## 2026-11-29 12:55 – Erste Installation auf einem Handy; Installationshinweis
+Prompt: "über den Dateimanager hat es geklappt, App installiert ..."
+
+- `app-release.apk` (ws1-Bau) auf dem Smartphone des Nutzers installiert.
+  Öffnen aus der Download-Rückfrage („mit Paketinstallation“) tat nichts;
+  über den Dateimanager → Downloads ging es.
+- README: Abschnitt „Installieren auf dem Handy“ (Dateimanager, adb,
+  verschiedene Debug-Schlüssel je Bau-Rechner).
+- Noch offen (TODO): Funktionstest der Dienste auf dem Gerät.
+

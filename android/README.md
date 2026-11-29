@@ -53,6 +53,15 @@ zur Android-App nur:
    (`app-debug.apk` oder `app-release.apk`) und auf dem Handy installieren
    („Installation aus unbekannten Quellen“ erlauben).
 
+**Installieren auf dem Handy:** Die APK über den Dateimanager („Dateien“ /
+„Eigene Dateien“ → Downloads) antippen, nicht aus dem Browser oder der
+Messenger-App heraus. Fehlt der App, aus der die Datei geöffnet wird, das Recht
+„Unbekannte Apps installieren“, startet der Paketinstaller auf manchen Geräten
+ohne Rückfrage und es passiert nichts. Per USB geht es auch mit
+`adb install -r app-release.apk`. Die APKs sind mit einem Debug-Schlüssel
+signiert, der je Bau-Rechner verschieden ist (lokal vs. GitHub Actions): ein
+Update aus der anderen Quelle geht nur nach Deinstallation (App-Daten weg).
+
 ### Variante B: lokal
 Voraussetzung: JDK 17 und Android-SDK. Gradle 8.14 läuft nicht mit JDK 25;
 dann `JAVA_HOME` auf ein JDK 17 setzen.
