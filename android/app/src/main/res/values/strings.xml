@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ferdium Android</string>
+
+    <!-- Hauptfenster / Menü -->
+    <string name="empty_hint">Noch keine Dienste.\n\nTippe auf „+“, um z. B. WhatsApp, Telegram oder Slack hinzuzufügen, oder melde dich über das Menü mit deinem Ferdium-Konto an, um deine Desktop-Dienste zu übernehmen.</string>
+    <string name="action_add">Dienst hinzufügen</string>
+    <string name="action_reload">Neu laden</string>
+    <string name="action_account">Ferdium-Konto &amp; Sync</string>
+    <string name="action_hidden">Ausgeblendete Dienste</string>
+    <string name="action_keepalive">Im Hintergrund aktiv halten</string>
+    <string name="action_update_recipes">Rezepte aktualisieren</string>
+    <string name="action_about">Über</string>
+
+    <!-- Konto -->
+    <string name="login_title">Bei Ferdium anmelden</string>
+    <string name="login_info">Optional: Mit deinem Ferdium-Konto (ferdium.org oder eigener Server) werden die Dienste deiner Desktop-App übernommen. Lokale Dienste bleiben zusätzlich erhalten.</string>
+    <string name="hint_server">Server (z. B. https://api.ferdium.org)</string>
+    <string name="hint_email">E-Mail</string>
+    <string name="hint_password">Passwort</string>
+    <string name="login">Anmelden</string>
+    <string name="login_ok">Angemeldet</string>
+    <string name="login_failed">Anmeldung fehlgeschlagen: %1$s</string>
+    <string name="logged_in_as">Angemeldet als %1$s\nServer: %2$s\n\nDienste vom Server werden am Desktop verwaltet; auf diesem Gerät kannst du sie ausblenden und Benachrichtigungen abschalten.</string>
+    <string name="sync_now">Jetzt synchronisieren</string>
+    <string name="logout">Abmelden</string>
+    <string name="logged_out">Abgemeldet – Server-Dienste entfernt</string>
+    <string name="token_expired">Ferdium-Anmeldung abgelaufen – bitte neu anmelden</string>
+    <string name="sync_failed">Synchronisierung fehlgeschlagen: %1$s</string>
+    <plurals name="synced">
+        <item quantity="one">%d Dienst vom Server synchronisiert</item>
+        <item quantity="other">%d Dienste vom Server synchronisiert</item>
+    </plurals>
+
+    <!-- Dienst hinzufügen -->
+    <string name="hint_search">Suchen …</string>
+    <string name="custom_recipe">Andere Rezept-ID …</string>
+    <string name="custom_recipe_info">ID eines Rezepts aus github.com/ferdium/ferdium-recipes (Ordnername unter „recipes“), z. B. „mattermost“.</string>
+    <string name="hint_recipe_id">Rezept-ID</string>
+    <string name="error_recipe_id">Ungültige Rezept-ID</string>
+    <string name="loading_recipe">Rezept wird geladen …</string>
+    <string name="hint_name">Name</string>
+    <string name="hint_team">Team-ID</string>
+    <string name="hint_custom_url">Adresse (z. B. https://chat.firma.de)</string>
+    <string name="desktop_mode">Desktop-Ansicht (empfohlen)</string>
+    <string name="mobile_mode">Mobile Ansicht</string>
+    <string name="add">Hinzufügen</string>
+    <string name="next">Weiter</string>
+    <string name="error_no_url">%1$s: Keine gültige Adresse – Team-ID bzw. URL prüfen</string>
+    <string name="error_recipe_download">Rezept konnte nicht geladen werden: %1$s</string>
+    <string name="recipes_updated">Rezepte aktualisiert</string>
+
+    <!-- Dienst-Optionen -->
+    <string name="rename">Umbenennen</string>
+    <string name="mute">Stummschalten</string>
+    <string name="unmute">Stummschaltung aufheben</string>
+    <string name="notifications_off">Benachrichtigungen auf diesem Gerät aus</string>
+    <string name="notifications_on">Benachrichtigungen auf diesem Gerät an</string>
+    <string name="clear_storage">Daten &amp; Anmeldung des Dienstes löschen</string>
+    <string name="clear_storage_confirm">Cookies und gespeicherte Daten dieses Dienstes löschen? Du musst dich im Dienst neu anmelden. (Auf älteren Android-WebViews ohne Profil-Unterstützung betrifft das alle Dienste.)</string>
+    <string name="remove">Entfernen</string>
+    <string name="remove_confirm">Diesen Dienst von diesem Gerät entfernen?</string>
+    <string name="hide_on_device">Auf diesem Gerät ausblenden</string>
+    <string name="from_server">vom Server</string>
+    <string name="no_hidden">Keine ausgeblendeten Dienste</string>
+
+    <!-- Allgemein -->
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="close">Schließen</string>
+    <string name="no_app_for_link">Keine App zum Öffnen dieses Links gefunden</string>
+    <string name="download_started">Download gestartet: %1$s</string>
+    <string name="download_unsupported">Dieser Download-Typ wird noch nicht unterstützt – bitte im Browser öffnen.</string>
+    <string name="about_text">Version %1$s\n\nInoffizielle Android-Begleit-App zu Ferdium. Nutzt die Ferdium-Rezepte (MIT-Lizenz) und optional dein Ferdium-Konto.\n\nNicht mit dem Ferdium-Projekt verbunden.</string>
+
+    <!-- Benachrichtigungen -->
+    <string name="channel_messages">Nachrichten</string>
+    <string name="channel_keepalive">Hintergrundbetrieb</string>
+    <string name="keepalive_running">Dienste laufen im Hintergrund</string>
+    <plurals name="unread">
+        <item quantity="one">%d ungelesene Nachricht</item>
+        <item quantity="other">%d ungelesene Nachrichten</item>
+    </plurals>
+</resources>

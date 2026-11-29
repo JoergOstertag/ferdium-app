@@ -1,0 +1,160 @@
+// Tests für die JavaScript-Laufzeit (ferdium-shim.js + ferdium-recipe-wrapper.js).
+// Ausführen: node --test js-tests/   (Node 18+; keine npm-Abhängigkeiten)
+//
+// Die Seite wird mit einem kleinen Fake-DOM in einer vm-Sandbox simuliert.
+// Zusätzlich werden echte Rezepte aus ferdium-recipes (fixtures/, MIT-Lizenz)
+// geladen, um sicherzustellen, dass sie mit unserem Shim fehlerfrei starten.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
+
+const RES = new URL('../core/src/main/resources/', import.meta.url);
+const shimTemplate = readFileSync(new URL('ferdium-shim.js', RES), 'utf8');
+const wrapper = readFileSync(new URL('ferdium-recipe-wrapper.js', RES), 'utf8');
+
+/** Baut den Shim wie WebviewShim.kt (gleiche Platzhalter). */
+function buildShim(settings = { id: 's1', name: 'Test' }, dark = false) {
+  return shimTemplate
+    .replace('__BRIDGE__', JSON.stringify('FerdiumNative'))
+    .replace('__SETTINGS__', JSON.stringify(settings))
+    .replace('__DARK__', String(dark));
+}
+
+/** Simulierte Seite mit aufzeichnender nativer Brücke. */
+function createPage(recipeFiles = {}) {
+  const calls = { badge: [], title: [], notify: [], css: [], evalFiles: [], external: [], cleared: 0 };
+  const intervals = [];
+  const sheets = [];
+  const elementStub = () => ({
+    textContent: '', innerText: '', dataset: {}, children: [], style: {},
+    appendChild(c) { this.children.push(c); return c; },
+    getAttribute() { return null; }, setAttribute() {},
+    querySelector() { return null; }, querySelectorAll() { return []; },
+    addEventListener() {}, removeEventListener() {},
+  });
+  const head = elementStub();
+  const documentElement = elementStub();
+  const document = {
+    head, documentElement, body: elementStub(), title: '',
+    adoptedStyleSheets: [],
+    createElement: () => elementStub(),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    getElementsByClassName: () => [],
+    addEventListener() {},
+  };
+  class CSSStyleSheet { replaceSync(css) { this.css = css; sheets.push(css); } }
+  const bridge = {
+    setBadge: (d, i) => calls.badge.push([d, i]),
+    setDialogTitle: t => calls.title.push(t),
+    showNotification: (t, b, tag) => calls.notify.push({ t, b, tag }),
+    readRecipeFile: rel => { calls.css.push(rel); return recipeFiles[rel] ?? ''; },
+    evalRecipeFile: rel => calls.evalFiles.push(rel),
+    openExternal: u => calls.external.push(u),
+    clearStorage: () => { calls.cleared++; },
+  };
+  class ServiceWorkerRegistration {}
+  const window = {
+    FerdiumNative: bridge, document, CSSStyleSheet, ServiceWorkerRegistration,
+    navigator: { serviceWorker: { getRegistrations: () => Promise.resolve([]) } },
+    location: { href: 'https://example.org/', hostname: 'example.org' },
+    console, Promise, setTimeout: () => 0, clearTimeout() {},
+    setInterval: fn => { intervals.push(fn); return intervals.length; }, clearInterval() {},
+    indexedDB: { databases: () => Promise.resolve([]), open: () => ({}) },
+    MutationObserver: class { observe() {} disconnect() {} },
+    localStorage: { getItem: () => null, setItem() {} },
+    addEventListener() {},
+  };
+  window.window = window;
+  window.top = window;
+  window.self = window;
+  const ctx = vm.createContext(window);
+  return {
+    ctx, calls, sheets,
+    run: code => vm.runInContext(code, ctx),
+    tick: () => intervals.forEach(fn => fn()),
+  };
+}
+
+test('Shim stellt Ferdium-API bereit und meldet Badges nur bei Änderung', () => {
+  const p = createPage();
+  p.run(buildShim());
+  p.run(wrapper.replace('/*__RECIPE_CODE__*/', `
+    module.exports = Ferdium => { let n = 0; Ferdium.loop(() => { Ferdium.setBadge('3', n++ > 0 ? 1 : 0); }); };
+  `));
+  p.tick(); p.tick(); p.tick();
+  assert.deepEqual(p.calls.badge, [['3', '0'], ['3', '1']]);
+});
+
+test('safeParseInt verhält sich wie Ferdium', () => {
+  const p = createPage();
+  p.run(buildShim());
+  const f = p.run('Ferdium.safeParseInt');
+  assert.equal(f(undefined), 0);
+  assert.equal(f('12 neue'), 12);
+  assert.equal(f('abc'), 0);
+  assert.equal(f(-4), 0);
+});
+
+test('Notification und ServiceWorker-Benachrichtigungen gehen an die Brücke, onNotify transformiert', async () => {
+  const p = createPage();
+  p.run(buildShim());
+  p.run(`Ferdium.onNotify(n => { n.title = '[X] ' + n.title; return n; });`);
+  p.run(`new Notification('Hallo', { body: 'Welt', tag: 't1' });`);
+  await p.run(`ServiceWorkerRegistration.prototype.showNotification('SW', { body: 'b' })`);
+  assert.deepEqual(p.calls.notify, [{ t: '[X] Hallo', b: 'Welt', tag: 't1' }, { t: '[X] SW', b: 'b', tag: '' }]);
+  assert.equal(p.run('Notification.permission'), 'granted');
+});
+
+test('injectCSS löst __dirname-Pfade auf und nutzt adoptedStyleSheets', () => {
+  const p = createPage({ 'service.css': 'body{color:red}' });
+  p.run(buildShim());
+  p.run(wrapper.replace('/*__RECIPE_CODE__*/', `
+    const _path = require('path');
+    module.exports = Ferdium => { Ferdium.injectCSS(_path.join(__dirname, 'service.css')); Ferdium.injectJSUnsafe(_path.join(__dirname, 'x.js')); };
+  `));
+  assert.deepEqual(p.calls.css, ['service.css']);
+  assert.deepEqual(p.sheets, ['body{color:red}']);
+  assert.deepEqual(p.calls.evalFiles, ['x.js']);
+});
+
+test('Wrapper läuft nur einmal und fängt Rezeptfehler ab', () => {
+  const p = createPage();
+  p.run(buildShim());
+  const bad = wrapper.replace('/*__RECIPE_CODE__*/', `throw new Error('kaputt');`);
+  const origError = console.error; console.error = () => {};
+  try { p.run(bad); p.run(bad); } finally { console.error = origError; }
+  assert.equal(p.run('window.__ferdiumRecipeLoaded'), true);
+});
+
+test('Shim läuft nicht in iframes', () => {
+  const p = createPage();
+  p.run('window.top = {};');
+  p.run(buildShim());
+  assert.equal(p.run('typeof window.Ferdium'), 'undefined');
+});
+
+test('Settings werden sicher eingebettet (kein Ausbruch aus dem String)', () => {
+  const p = createPage();
+  p.run(buildShim({ id: 'x', name: '"; window.pwned = 1; "' }));
+  assert.equal(p.run('typeof window.pwned'), 'undefined');
+  assert.equal(p.run('window.__ferdiumSettings.name'), '"; window.pwned = 1; "');
+});
+
+// Echte Rezepte: müssen ohne Exception initialisieren und einen Loop registrieren.
+const fixturesDir = new URL('./fixtures/', import.meta.url);
+for (const file of readdirSync(fixturesDir).filter(f => f.endsWith('.webview.js'))) {
+  test(`echtes Rezept startet: ${file}`, () => {
+    const p = createPage();
+    p.run(buildShim({ id: 'r', name: file }));
+    const errors = [];
+    const origError = console.error; console.error = (...a) => errors.push(a);
+    try {
+      p.run(wrapper.replace('/*__RECIPE_CODE__*/', readFileSync(new URL(file, fixturesDir), 'utf8')));
+      p.tick(); // ein Poll-Durchlauf mit leerem DOM darf nicht eskalieren
+    } finally { console.error = origError; }
+    assert.deepEqual(errors.filter(e => String(e[0]).includes('Rezeptfehler')), []);
+  });
+}

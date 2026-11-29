@@ -1,0 +1,338 @@
+package io.github.ferdiumandroid
+
+import android.annotation.SuppressLint
+import android.app.DownloadManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.MutableContextWrapper
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Environment
+import android.os.Message
+import android.util.Log
+import android.webkit.ConsoleMessage
+import android.webkit.CookieManager
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import io.github.ferdiumandroid.core.Badge
+import io.github.ferdiumandroid.core.LinkPolicy
+import io.github.ferdiumandroid.core.RecipeConfig
+import io.github.ferdiumandroid.core.ServiceConfig
+import io.github.ferdiumandroid.core.UserAgents
+import io.github.ferdiumandroid.core.WebviewShim
+
+/** Was ein Dienst von der Activity braucht (Dialoge, Berechtigungen, UI-Updates). */
+interface HostCallbacks {
+    fun onShowFileChooser(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean
+    fun onWebPermissionRequest(host: ServiceHost, request: PermissionRequest)
+    fun showPopup(host: ServiceHost, popup: WebView)
+    fun closePopup(popup: WebView)
+    fun onRendererGone(host: ServiceHost)
+}
+
+/**
+ * Eine laufende Dienst-WebView – entspricht einem `<webview>` in Ferdium.
+ *
+ * - eigenes WebView-Profil je Dienst (wenn vom System-WebView unterstützt),
+ *   dadurch getrennte Cookies → z. B. zwei WhatsApp-Konten möglich
+ * - Ferdium-Shim wird bei Dokumentstart eingeschleust, danach das Rezept
+ * - Kontext ist ein [MutableContextWrapper]: an die Activity gebunden, solange
+ *   sie existiert, sonst an die Application (WebView überlebt die Activity)
+ */
+@SuppressLint("SetJavaScriptEnabled")
+class ServiceHost(
+    val app: FerdiumApp,
+    service: ServiceConfig,
+    val recipe: RecipeConfig,
+    val url: String,
+) {
+    var service: ServiceConfig = service
+        private set
+
+    private val contextWrapper = MutableContextWrapper(app)
+    val webView: WebView = WebView(contextWrapper)
+    var callbacks: HostCallbacks? = null
+    var dialogTitle: String? = null
+        internal set
+
+    private val profileName = profileNameFor(service.id)
+    private val usesProfile = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+    private val documentStartSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+    private val shimJs = WebviewShim.shim(service, url)
+
+    init {
+        // Profil MUSS vor jeder anderen Nutzung der WebView gesetzt werden.
+        if (usesProfile) {
+            ProfileStore.getInstance().getOrCreateProfile(profileName)
+            WebViewCompat.setProfile(webView, profileName)
+        }
+        configure()
+        webView.loadUrl(url)
+    }
+
+    /** Konfigurationsänderungen, die ohne Neuaufbau gehen (Name, Stumm, …). */
+    fun updateService(newService: ServiceConfig) {
+        service = newService
+    }
+
+    /** Muss sich die WebView für [other] neu aufbauen (URL/UA geändert)? */
+    fun needsRebuild(other: ServiceConfig, otherUrl: String?): Boolean =
+        otherUrl != url || other.useDesktopUserAgent != service.useDesktopUserAgent || other.recipeId != service.recipeId
+
+    private fun cookieManager(): CookieManager =
+        if (usesProfile) WebViewCompat.getProfile(webView).cookieManager else CookieManager.getInstance()
+
+    private fun configure() {
+        with(webView.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = true
+            // Desktop-Seiten auf dem Handy lesbar machen: Übersicht + Zoom.
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            if (service.useDesktopUserAgent) {
+                userAgentString = UserAgents.desktopFrom(WebSettings.getDefaultUserAgent(app))
+            }
+        }
+        // Der Header verrät die App-Paket-ID; manche Dienste blocken WebViews daran.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(webView.settings, emptySet())
+        }
+        cookieManager().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
+
+        webView.addJavascriptInterface(FerdiumJsBridge(this), WebviewShim.BRIDGE_NAME)
+        if (documentStartSupported) {
+            WebViewCompat.addDocumentStartJavaScript(webView, shimJs, setOf("*"))
+        }
+
+        webView.webViewClient = MainClient()
+        webView.webChromeClient = ChromeClient()
+        webView.setDownloadListener { dlUrl, userAgent, contentDisposition, mimeType, _ ->
+            startDownload(dlUrl, userAgent, contentDisposition, mimeType)
+        }
+    }
+
+    /** Shim (falls nicht per Document-Start) und Rezept einspielen. */
+    private fun injectRecipe(view: WebView) {
+        if (!documentStartSupported) view.evaluateJavascript(shimJs, null)
+        val code = app.recipes.webviewJs(recipe.id) ?: return
+        view.evaluateJavascript(WebviewShim.wrapRecipe(code), null)
+    }
+
+    private inner class MainClient : WebViewClient() {
+        override fun onPageStarted(view: WebView, pageUrl: String?, favicon: Bitmap?) {
+            if (!documentStartSupported) view.evaluateJavascript(shimJs, null)
+        }
+
+        override fun onPageFinished(view: WebView, pageUrl: String?) {
+            injectRecipe(view)
+        }
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (!request.isForMainFrame) return false
+            val target = request.url.toString()
+            if (LinkPolicy.shouldOpenExternally(url, target)) {
+                openExternal(target)
+                return true
+            }
+            return false
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            // Ohne Behandlung würde die ganze App abstürzen.
+            Log.w(TAG, "Renderer von ${service.name} beendet (crash=${detail.didCrash()})")
+            callbacks?.onRendererGone(this@ServiceHost) ?: app.hosts.remove(service.id)?.destroy()
+            return true
+        }
+    }
+
+    private inner class ChromeClient : WebChromeClient() {
+        override fun onShowFileChooser(
+            webView: WebView,
+            filePathCallback: ValueCallback<Array<Uri>>,
+            fileChooserParams: FileChooserParams,
+        ): Boolean = callbacks?.onShowFileChooser(filePathCallback, fileChooserParams) ?: false
+
+        override fun onPermissionRequest(request: PermissionRequest) {
+            val cb = callbacks
+            if (cb == null) request.deny() else cb.onWebPermissionRequest(this@ServiceHost, request)
+        }
+
+        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+            val popup = createPopup()
+            (resultMsg.obj as WebView.WebViewTransport).webView = popup
+            resultMsg.sendToTarget()
+            return true
+        }
+
+        override fun onConsoleMessage(msg: ConsoleMessage): Boolean {
+            if (msg.message().contains("[Ferdium]")) Log.d(TAG, "${service.name}: ${msg.message()}")
+            return true
+        }
+    }
+
+    /**
+     * `window.open`/`target=_blank`: Ein unsichtbares Popup fängt die erste URL ab.
+     * Externe Ziele → System-Browser; interne (z. B. OAuth-Login) → Popup-Dialog.
+     */
+    private fun createPopup(): WebView {
+        val popup = WebView(contextWrapper)
+        if (usesProfile) WebViewCompat.setProfile(popup, profileName) // gleiches Profil wie Opener: Pflicht
+        popup.settings.javaScriptEnabled = true
+        popup.settings.domStorageEnabled = true
+        popup.settings.userAgentString = webView.settings.userAgentString
+        var decided = false
+        popup.webViewClient = object : WebViewClient() {
+            fun decide(target: String): Boolean {
+                if (decided || !(target.startsWith("http://") || target.startsWith("https://"))) return false
+                decided = true
+                return if (LinkPolicy.shouldOpenExternally(url, target)) {
+                    openExternal(target)
+                    popup.stopLoading()
+                    // Nicht innerhalb des eigenen Callbacks zerstören → nachgelagert.
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { popup.destroy() }
+                    true
+                } else {
+                    callbacks?.showPopup(this@ServiceHost, popup)
+                    false
+                }
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                decide(request.url.toString())
+
+            override fun onPageStarted(view: WebView, pageUrl: String?, favicon: Bitmap?) {
+                if (pageUrl != null) decide(pageUrl)
+            }
+        }
+        popup.webChromeClient = object : WebChromeClient() {
+            override fun onCloseWindow(window: WebView) {
+                callbacks?.closePopup(window)
+            }
+        }
+        return popup
+    }
+
+    /** Rezept-Badge übernehmen (Main-Thread). */
+    internal fun onBadge(badge: Badge) = app.updateBadge(service.id, badge)
+
+    /** Webseiten-Benachrichtigung → Android-Benachrichtigung, wenn sinnvoll. */
+    internal fun onNotification(title: String, body: String, tag: String) {
+        if (!service.wantsNotifications) return
+        // Kein Hinweis, wenn man den Dienst gerade ohnehin vor Augen hat.
+        if (app.foregroundServiceId == service.id) return
+        Notifications.showMessage(app, service, title, body, tag)
+    }
+
+    fun openExternal(target: String?) {
+        if (target.isNullOrBlank()) return
+        val ctx: Context = contextWrapper.baseContext
+        val intent = try {
+            if (target.startsWith("intent:")) {
+                // intent://-Links sicher auflösen: keine expliziten Komponenten zulassen.
+                Intent.parseUri(target, Intent.URI_INTENT_SCHEME).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    component = null
+                    selector = null
+                }
+            } else {
+                Intent(Intent.ACTION_VIEW, Uri.parse(target))
+            }
+        } catch (e: Exception) {
+            return
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ctx.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(app, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun startDownload(dlUrl: String, userAgent: String?, contentDisposition: String?, mimeType: String?) {
+        if (!dlUrl.startsWith("http")) {
+            // blob:/data:-Downloads bräuchten eine JS-Brücke zum Auslesen (siehe TODO.md).
+            Toast.makeText(app, R.string.download_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        val fileName = URLUtil.guessFileName(dlUrl, contentDisposition, mimeType)
+        val request = DownloadManager.Request(Uri.parse(dlUrl)).apply {
+            setMimeType(mimeType)
+            cookieManager().getCookie(dlUrl)?.let { addRequestHeader("Cookie", it) }
+            userAgent?.let { addRequestHeader("User-Agent", it) }
+            setTitle(fileName)
+            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+        }
+        (app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+        Toast.makeText(app, app.getString(R.string.download_started, fileName), Toast.LENGTH_SHORT).show()
+    }
+
+    /** Cookies + Web-Speicher dieses Dienstes löschen (Abmelden im Dienst). */
+    fun clearStorage() {
+        if (usesProfile) {
+            val profile = WebViewCompat.getProfile(webView)
+            profile.cookieManager.removeAllCookies(null)
+            profile.webStorage.deleteAllData()
+        } else {
+            // Ohne Profile teilen sich alle Dienste den Speicher – dann alles löschen.
+            CookieManager.getInstance().removeAllCookies(null)
+            WebStorage.getInstance().deleteAllData()
+        }
+        webView.clearCache(true)
+        webView.loadUrl(url)
+    }
+
+    fun attach(activity: Context) {
+        contextWrapper.setBaseContext(activity)
+    }
+
+    fun detach() {
+        callbacks = null
+        (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+        contextWrapper.setBaseContext(app)
+    }
+
+    fun destroy() {
+        detach()
+        webView.stopLoading()
+        webView.destroy()
+    }
+
+    companion object {
+        private const val TAG = "ServiceHost"
+
+        fun profileNameFor(serviceId: String) = "svc-" + serviceId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+
+        /** Profil eines entfernten Dienstes löschen (nur wenn keine WebView es nutzt). */
+        fun deleteProfile(serviceId: String) {
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return
+            runCatching { ProfileStore.getInstance().deleteProfile(profileNameFor(serviceId)) }
+        }
+    }
+}

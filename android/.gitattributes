@@ -1,0 +1,5 @@
+# Wie von "gradle init" erzeugt: Windows-Skript mit CRLF, Unix-Skripte mit LF.
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.jar binary

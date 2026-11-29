@@ -1,0 +1,136 @@
+# Ferdium Android (inoffiziell)
+
+Android-Begleit-App zu [Ferdium](https://ferdium.org): alle Web-Messenger und
+-Dienste (WhatsApp Web, Telegram, Slack, Discord, Teams, Gmail, …) als Tabs in
+einer App, mit Ungelesen-Zählern und Benachrichtigungen.
+
+Ferdium selbst ist eine Electron-Desktop-App und läuft nicht auf Android. Diese
+App baut deshalb das Ferdium-Prinzip nativ in Kotlin nach und **verwendet die
+Ferdium-Bausteine wieder**:
+
+| Ferdium-Baustein | Nutzung in der Android-App |
+|---|---|
+| **Rezepte** (`ferdium-recipes`) | gleiche `package.json` + `webview.js`, ausgeführt über eine nachgebaute Rezept-API (`ferdium-shim.js`) |
+| **Ferdium-Konto / -Server** | Login wie am Desktop (`/v1/auth/login`), Dienstliste über `/v1/me/services`, Rezepte über `/v1/recipes` |
+| **Badges** (`Ferdium.setBadge`) | Zähler in den Tabs und in der Hintergrund-Benachrichtigung |
+| **Benachrichtigungen** | `new Notification()` und Service-Worker-Meldungen der Webseite → Android-Benachrichtigung |
+| **Partitionen je Dienst** | eigenes WebView-Profil je Dienst (getrennte Cookies, mehrere Konten desselben Dienstes) |
+
+## Betriebsarten („Beides“)
+
+- **Lokal:** Dienste direkt in der App anlegen – kein Konto nötig. Rezepte kommen
+  dann direkt aus dem GitHub-Repo `ferdium/ferdium-recipes`.
+- **Mit Ferdium-Konto:** Menü → *Ferdium-Konto & Sync*. Server-Adresse (Standard
+  `https://api.ferdium.org`, oder dein selbst gehosteter `ferdium-server`),
+  E-Mail und Passwort. Die Dienste deiner Desktop-App erscheinen automatisch.
+- **Beides gleichzeitig:** Server-Dienste stehen vorn, lokale dahinter. Bei
+  jedem Sync werden nur die Server-Dienste ersetzt; Geräte-Einstellungen
+  (Desktop-Ansicht, ausgeblendet, Benachrichtigungen aus) bleiben erhalten.
+
+Server-Dienste werden am Desktop verwaltet. Auf dem Handy kann man sie
+ausblenden und Benachrichtigungen abschalten, aber nicht löschen.
+
+## Lage im Repository
+
+Die App liegt im Unterverzeichnis `android/` des ferdium-app-Forks und ist ein
+eigenständiges Gradle-Projekt; alle Befehle unten laufen in `android/`. Die
+Desktop-App (Electron) bleibt davon unberührt. Außerhalb von `android/` gehören
+zur Android-App nur:
+
+- `.github/workflows/android.yml` – der Build-Workflow (GitHub führt Workflows
+  nur aus `.github/workflows/` der Repo-Wurzel aus); er läuft nur bei
+  Änderungen unter `android/` oder am Workflow selbst.
+- je ein Eintrag `android` in `.eslintignore`, `biome.json` und `.codespellrc`,
+  damit ESLint/Prettier, Biome und Codespell der Desktop-App den Kotlin-/JS-Code
+  und die deutschen Texte der Android-App nicht prüfen oder umformatieren.
+
+## APK bauen
+
+### Variante A: GitHub Actions (empfohlen, kein SDK nötig)
+1. Den Branch ins GitHub-Repo pushen (Änderung unter `android/`).
+2. Unter **Actions → Android-Build** läuft der Build automatisch.
+3. Im Lauf unter **Artifacts → ferdium-android-apk** die APK herunterladen
+   (`app-debug.apk` oder `app-release.apk`) und auf dem Handy installieren
+   („Installation aus unbekannten Quellen“ erlauben).
+
+### Variante B: lokal
+Voraussetzung: JDK 17 und Android-SDK (z. B. über Android Studio). Gradle 8.14
+läuft nicht mit JDK 25; dann `JAVA_HOME` auf ein JDK 17 setzen.
+```bash
+./gradlew :core:test            # Unit-Tests der Logik
+node --test js-tests/shim.test.mjs   # Tests der JS-Rezept-Laufzeit
+./gradlew :app:assembleDebug    # → app/build/outputs/apk/debug/app-debug.apk
+```
+Ohne Internet und ohne Android-SDK lässt sich die Kern-Logik mit
+`scripts/test-core-offline.sh` testen (nutzt den Kotlin-Compiler einer lokalen
+Gradle-Installation).
+
+Die Release-APK wird für das Sideloading mit dem Debug-Schlüssel signiert. Für
+eine Veröffentlichung (z. B. F-Droid/Play) in `app/build.gradle.kts` eine eigene
+`signingConfig` eintragen.
+
+## Bedienung
+- **+** oben rechts: Dienst hinzufügen (Liste mit Suche, oder beliebige Rezept-ID)
+- **Tab antippen:** Dienst anzeigen. **Lange drücken:** Optionen (neu laden,
+  umbenennen, stumm, Benachrichtigungen, Desktop/Mobil-Ansicht, Daten löschen,
+  entfernen/ausblenden)
+- **Zurück-Taste:** zurück im Dienst; auf der Startseite geht die App in den
+  Hintergrund, die Dienste laufen weiter.
+- **Menü → Im Hintergrund aktiv halten:** startet einen Vordergrunddienst, damit
+  Android die App nicht beendet → Benachrichtigungen auch bei geschlossener App.
+  Kostet etwas Akku.
+
+## Projektaufbau
+```
+core/   Reines Kotlin (JVM), ohne Android testbar
+  FerdiumApi.kt     Server-Client (Login, Dienste, Rezepte)
+  PasswordHash.kt   SHA-256/Base64 wie ferdium-app
+  Recipe.kt         package.json-Parser, URL-Auflösung ({teamId}, eigene URL)
+  Service.kt        Dienst-Modell, JSON, Zusammenführung lokal/Server
+  TarGz.kt          Entpacker für Rezeptpakete (mit Zip-Slip-Schutz)
+  Badges.kt, LinkPolicy.kt (externe Links, Desktop-User-Agent)
+  WebviewShim.kt + resources/ferdium-shim.js, ferdium-recipe-wrapper.js
+app/    Android-App
+  MainActivity.kt   Tabs, Sync, Menü, Datei-Upload, Kamera/Mikrofon
+  ServiceHost.kt    eine WebView je Dienst (Profil, Shim, Popups, Downloads)
+  FerdiumJsBridge.kt  window.FerdiumNative für die Rezepte
+  RecipeRepository.kt Rezept-Download (Server-Tarball, sonst GitHub) + Cache
+  Notifications.kt, KeepAliveService.kt, SettingsStore.kt, Dialogs.kt
+js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
+```
+
+### Wie ein Rezept läuft
+1. Beim Dokumentstart wird `ferdium-shim.js` eingeschleust
+   (`WebViewCompat.addDocumentStartJavaScript`). Es stellt `Ferdium.loop`,
+   `setBadge`, `injectCSS`, `onNotify`, `require('path')`, `__dirname` … bereit
+   und ersetzt `window.Notification`.
+2. Nach dem Laden wird `webview.js` des Rezepts wie ein Node-Modul ausgeführt:
+   `module.exports(Ferdium, settings)`.
+3. Der Shim ruft die Loop-Funktion jede Sekunde auf (wie Ferdiums Poll) und
+   meldet Zähler über `FerdiumNative.setBadge` nur bei Änderung.
+4. `injectCSS` nutzt konstruierbare Stylesheets, `injectJSUnsafe` läuft über
+   `evaluateJavascript` – beides funktioniert auch bei strenger CSP.
+
+## Grenzen (ehrlich)
+- Die Desktop-Teile der Rezepte (`index.js`, Electron-Hooks wie
+  `overrideUserAgent`) laufen nicht. Stattdessen gibt es einen globalen
+  Desktop-User-Agent je Dienst, umschaltbar.
+- Dienste mit eigener Android-App (WhatsApp, Telegram, Signal) erlauben ihr
+  Web-Angebot teils nur im Desktop-Modus; die Darstellung auf kleinen Displays
+  ist dann gezoomt. Im Querformat/Tablet am besten.
+- Hintergrund-Benachrichtigungen funktionieren nur, solange der Prozess lebt
+  (→ „Im Hintergrund aktiv halten“). Echtes Push wie die nativen Apps gibt es
+  nicht.
+- Getrennte Sitzungen je Dienst benötigen ein aktuelles „Android System
+  WebView“ (Version 110+). Auf älteren Geräten teilen sich alle Dienste die
+  Cookies.
+- `blob:`-Downloads (z. B. manche Anhänge in WhatsApp) werden noch nicht
+  unterstützt.
+- Die Android-Teile wurden für diese erste Version ohne Gerät erstellt; der
+  Build läuft über GitHub Actions. Siehe `TODO.md`.
+
+## Lizenz und Hinweise
+Eigenständiges Projekt, nicht mit dem Ferdium-Team verbunden. Ferdium und die
+Rezepte stehen unter Apache-2.0 bzw. MIT; die Test-Fixtures in
+`js-tests/fixtures/` sind unveränderte Kopien aus `ferdium/ferdium-recipes`
+(MIT). Das App-Symbol ist ein eigenes, schlichtes Motiv.
