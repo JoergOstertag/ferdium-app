@@ -1,0 +1,64 @@
+# Baut die Android-App aus android/ in der Cloud – lokal ist dafür kein Android-SDK nötig.
+# Ergebnis: unter "Actions" → Lauf → "Artifacts" → ferdium-android-apk
+# Läuft nur, wenn sich etwas unter android/ (oder an diesem Workflow) ändert,
+# damit die Desktop-Builds davon unberührt bleiben.
+name: Android-Build
+
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: android
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: android
+
+      - name: JavaScript-Tests (Rezept-Laufzeit)
+        run: node --test js-tests/shim.test.mjs
+
+      - name: Kotlin-Tests (core)
+        run: ./gradlew --no-daemon :core:test
+
+      - name: APK bauen (debug + release)
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ferdium-android-apk
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: android/core/build/reports/tests/

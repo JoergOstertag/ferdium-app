@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_add"
+        android:icon="@drawable/ic_add"
+        android:title="@string/action_add"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_reload"
+        android:title="@string/action_reload" />
+    <item
+        android:id="@+id/action_account"
+        android:title="@string/action_account" />
+    <item
+        android:id="@+id/action_hidden"
+        android:title="@string/action_hidden" />
+    <item
+        android:id="@+id/action_keepalive"
+        android:checkable="true"
+        android:title="@string/action_keepalive" />
+    <item
+        android:id="@+id/action_update_recipes"
+        android:title="@string/action_update_recipes" />
+    <item
+        android:id="@+id/action_about"
+        android:title="@string/action_about" />
+</menu>

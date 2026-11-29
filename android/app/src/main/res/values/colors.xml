@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- An das Ferdium-Blau angelehnt -->
+    <color name="ferdium_blue">#FF7367F0</color>
+    <color name="ferdium_blue_dark">#FF4E44C9</color>
+    <color name="launcher_background">#FF2B2D42</color>
+</resources>

@@ -28,6 +28,7 @@ node_modules
 /build/
 /out/
 /recipes/
+/android/
 
 # package files
 package.json
