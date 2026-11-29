@@ -104,6 +104,28 @@ eine Veröffentlichung (z. B. F-Droid/Play) in `app/build.gradle.kts` eine eigen
   Android die App nicht beendet → Benachrichtigungen auch bei geschlossener App.
   Kostet etwas Akku.
 
+## Anmeldung bei den Diensten
+- **Logins der installierten Einzel-Apps lassen sich nicht übernehmen.**
+  Android sperrt die Daten jeder App (Cookies, Tokens, Geräteschlüssel) für
+  alle anderen; ohne Root kommt keine App heran. Jeder Dienst wird hier also
+  neu angemeldet – bei WhatsApp und Signal als zusätzliches verknüpftes Gerät.
+- **Auf demselben Handy ohne QR-Code:** Beim Hinzufügen zeigt der Dialog einen
+  Hinweis. WhatsApp: in der Webseite „Mit Telefonnummer verknüpfen“, den Code
+  in der WhatsApp-App unter Verknüpfte Geräte eingeben. Telegram: Anmeldung
+  per Telefonnummer, der Code kommt in der Telegram-App an.
+- **Passwort-Manager:** Die WebView unterstützt das Autofill-Framework von
+  Android (ab 8.0); Google-Passwortmanager, Bitwarden & Co. können
+  Login-Formulare ausfüllen. Auf dem Gerät noch ungeprüft (`TODO.md`, 18).
+- **Google-Konten** (Gmail, Kalender): Google lehnt Anmeldungen in eingebetteten
+  Ansichten teils ab („Dieser Browser ist nicht sicher“). Der Dialog weist
+  darauf hin; ob der Desktop-User-Agent reicht, ist ungeprüft (`TODO.md`, 19).
+- **Passkeys gehen nicht.** androidx.webkit kennt zwar
+  `setWebAuthenticationSupport`, aber keiner der Modi hilft hier: „für die
+  App“ verlangt, dass der Dienst diese App per Digital Asset Links als seine
+  eigene einträgt (tut kein fremder Dienst), „für Browser“ steht nur Apps
+  offen, die Android bzw. Google Play als Browser zulassen. Nach Aktenlage,
+  nicht auf dem Gerät ausprobiert.
+
 ## Projektaufbau
 ```
 core/   Reines Kotlin (JVM), ohne Android testbar
@@ -113,6 +135,7 @@ core/   Reines Kotlin (JVM), ohne Android testbar
   Service.kt        Dienst-Modell, JSON, Zusammenführung lokal/Server
   TarGz.kt          Entpacker für Rezeptpakete (mit Zip-Slip-Schutz)
   Badges.kt, LinkPolicy.kt (externe Links, Desktop-User-Agent)
+  LoginHints.kt     Anmeldehinweis je Dienst (WhatsApp, Telegram, Google)
   WebviewShim.kt + resources/ferdium-shim.js, ferdium-recipe-wrapper.js
 app/    Android-App
   MainActivity.kt   Tabs, Sync, Menü, Datei-Upload, Kamera/Mikrofon
@@ -150,8 +173,9 @@ js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
   Cookies.
 - `blob:`-Downloads (z. B. manche Anhänge in WhatsApp) werden noch nicht
   unterstützt.
-- Die Android-Teile wurden für diese erste Version ohne Gerät erstellt; der
-  Build läuft über GitHub Actions. Siehe `TODO.md`.
+- Die App baut lokal und in GitHub Actions und ließ sich auf einem Handy
+  installieren; ein Funktionstest der einzelnen Dienste steht noch aus
+  (`TODO.md`, Prüfliste).
 
 ## Lizenz und Hinweise
 Eigenständiges Projekt, nicht mit dem Ferdium-Team verbunden. Ferdium und die
