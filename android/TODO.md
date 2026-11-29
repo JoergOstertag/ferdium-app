@@ -1,8 +1,6 @@
 # TODO
 
 ## Zuerst (vor dem Alltagseinsatz)
-- [ ] Ersten GitHub-Actions-Build prüfen (lokal auf ws1 baut die App seit
-      2026-11-29; offen ist nur der Lauf in Actions, braucht einen Push).
 - [ ] Auf echtem Gerät testen: WhatsApp, Telegram, Slack, Discord, Teams, Gmail
       (Login, Badges, Benachrichtigungen, Datei-Upload, Anrufe).
 - [ ] Test, ob api.ferdium.org `X-Franz-Source: android` akzeptiert

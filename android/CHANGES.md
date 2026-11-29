@@ -110,3 +110,16 @@ Prompt: "schau noch mal es wurde einiges nach installiert"
   erstmals kompiliert. NICHT geprüft: Lauf auf Gerät/Emulator, GitHub Actions.
 - Korrektur: In den Einträgen von 11:27 stand fälschlich „ws2“, gearbeitet
   wurde auf ws1 (`uname -n`); dort berichtigt.
+
+## 2026-11-29 12:41 – Erster GitHub-Actions-Build erfolgreich
+Prompt: "kannst du auf ssh umstellen?"
+
+- `origin` von HTTPS (keine Zugangsdaten auf ws1) auf SSH umgestellt:
+  `git@github.com:JoergOstertag/ferdium-app.git`; `feature/android-app`
+  gepusht.
+- Lauf „Android-Build“ 46263291363: alle Schritte grün (JS-Tests,
+  `:core:test`, `:app:assembleDebug :app:assembleRelease`); Artefakte
+  `ferdium-android-apk` (6,4 MB) und `test-reports`. Die Desktop-Workflows
+  liefen nicht mit (sie reagieren nur auf `develop`).
+- TODO-Punkt „Ersten GitHub-Actions-Build prüfen“ erledigt und entfernt.
+
