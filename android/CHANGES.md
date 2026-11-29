@@ -57,3 +57,35 @@ Prompt: "integriere die androind App aus dem Zip File ~/Downloads/ferdium-androi
   `android/` nichts mehr. NICHT geprüft: `:app:assembleDebug` (kein Android-SDK
   auf ws2, der Android-Teil ist damit weiter unkompiliert), ESLint/Biome der
   Desktop-App (kein `node_modules`), Windows/Cygwin.
+
+## 2026-11-29 11:55 – Installationsskript für JDK 17 und Android-SDK
+Prompt: "mach mir daraus ein Installationsskript für die Entwicklungsumgebung und lege das nach ~/git/ferdium-app/ in das android Unterverzeichnis"
+
+- Neu `scripts/setup-dev-env.sh`: installiert per apt `openjdk-17-jdk`,
+  `google-android-cmdline-tools-<neueste>-installer`,
+  `google-android-platform-<compileSdk>-installer` (compileSdk aus
+  `app/build.gradle.kts`), `google-android-build-tools-<V>-installer`
+  (V = `buildToolsVersion` aus `app/build.gradle.kts`, ohne Eintrag 34.0.0,
+  die Vorgabe von AGP 8.7) und
+  `google-android-platform-tools-installer`; schreibt
+  `/etc/profile.d/ferdium-android-dev.sh` (`JAVA_HOME`, `ANDROID_HOME`) und
+  `sdk.dir` in `local.properties`; ruft bei fehlender Lizenzdatei
+  `sdkmanager --licenses`. Optionen `--check`, `--dry-run`, `--build-tools`,
+  `--platform`, `--no-profile`, `--verify`, `--help`, `--man`.
+  Bereits installierte Pakete werden übersprungen; fehlt ein Paket im Repo,
+  Abbruch vor jeder Änderung.
+- README „Variante B: lokal“: Aufruf und Grenzen des Skripts.
+- Verifikation auf ws1 (Ubuntu 26.04): `bash -n`, `shellcheck` ohne Befund;
+  `--help`/`--man`/unbekannte Option (Rückgabe 2) geprüft; `--check` und
+  `--dry-run` gelaufen: JDK 17, cmdline-tools 19.0, platform-35,
+  platform-tools, build-tools 35.0.0 und Lizenzdatei waren schon installiert.
+  `./gradlew :app:assembleDebug` mit JDK 17 auf dem eingecheckten Stand (ohne
+  `buildToolsVersion`) scheitert an „Failed to install … build-tools;34.0.0“
+  – bestätigt, dass AGP 8.7 ohne Eintrag 34.0.0 verlangt und Gradle in das
+  root-eigene `/usr/lib/android-sdk` nicht nachladen kann. Beide Fälle von
+  `--check` geprüft: mit dem (noch nicht eingecheckten) Pin
+  `buildToolsVersion = "35.0.0"` der parallelen Sitzung → 35.0.0, alles
+  installiert; mit dem HEAD-Stand der Builddatei (Kopie im Scratchpad) →
+  34.0.0. Dieser Commit enthält `app/build.gradle.kts` NICHT. NICHT
+  ausgeführt: die Installation selbst (sudo), ein erfolgreicher App-Build;
+  Cygwin/Windows (Skript bricht dort nach Aktenlage mit Hinweis ab).

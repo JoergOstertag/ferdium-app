@@ -1,6 +1,10 @@
 # TODO
 
 ## Zuerst (vor dem Alltagseinsatz)
+- [ ] Erster lokaler App-Build auf ws1: `./gradlew :app:assembleDebug` mit
+      JDK 17. SDK laut `scripts/setup-dev-env.sh --check` vollständig, wenn
+      `buildToolsVersion = "35.0.0"` gesetzt ist (Änderung der parallelen
+      Sitzung, noch nicht eingecheckt); ohne sie fehlt build-tools 34.0.0.
 - [ ] Ersten GitHub-Actions-Build prüfen; Android-Teil wurde ohne SDK erstellt
       und ist erst dort kompiliert.
 - [ ] Auf echtem Gerät testen: WhatsApp, Telegram, Slack, Discord, Teams, Gmail
