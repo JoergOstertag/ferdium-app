@@ -1,12 +1,8 @@
 # TODO
 
 ## Zuerst (vor dem Alltagseinsatz)
-- [ ] Erster lokaler App-Build auf ws1: `./gradlew :app:assembleDebug` mit
-      JDK 17. SDK laut `scripts/setup-dev-env.sh --check` vollständig, wenn
-      `buildToolsVersion = "35.0.0"` gesetzt ist (Änderung der parallelen
-      Sitzung, noch nicht eingecheckt); ohne sie fehlt build-tools 34.0.0.
-- [ ] Ersten GitHub-Actions-Build prüfen; Android-Teil wurde ohne SDK erstellt
-      und ist erst dort kompiliert.
+- [ ] Ersten GitHub-Actions-Build prüfen (lokal auf ws1 baut die App seit
+      2026-11-29; offen ist nur der Lauf in Actions, braucht einen Push).
 - [ ] Auf echtem Gerät testen: WhatsApp, Telegram, Slack, Discord, Teams, Gmail
       (Login, Badges, Benachrichtigungen, Datei-Upload, Anrufe).
 - [ ] Test, ob api.ferdium.org `X-Franz-Source: android` akzeptiert

@@ -52,10 +52,10 @@ Prompt: "integriere die androind App aus dem Zip File ~/Downloads/ferdium-androi
   gezwungen. Jetzt `*.jar binary`, `*.bat eol=crlf`, `gradlew`/`*.sh eol=lf`.
   Geprüft: der eingecheckte Blob der JAR hat die offizielle Prüfsumme.
 - README: Abschnitt „Lage im Repository“, Hinweis JDK 17 statt 25.
-- Verifikation auf ws2 (Linux): `node --test js-tests/shim.test.mjs` 11/11
+- Verifikation auf ws1 (Linux): `node --test js-tests/shim.test.mjs` 11/11
   grün; `./gradlew :core:test` mit JDK 17 30/30 grün; `codespell .` meldet unter
   `android/` nichts mehr. NICHT geprüft: `:app:assembleDebug` (kein Android-SDK
-  auf ws2, der Android-Teil ist damit weiter unkompiliert), ESLint/Biome der
+  auf ws1, der Android-Teil ist damit weiter unkompiliert), ESLint/Biome der
   Desktop-App (kein `node_modules`), Windows/Cygwin.
 
 ## 2026-11-29 11:55 – Installationsskript für JDK 17 und Android-SDK
@@ -89,3 +89,24 @@ Prompt: "mach mir daraus ein Installationsskript für die Entwicklungsumgebung u
   34.0.0. Dieser Commit enthält `app/build.gradle.kts` NICHT. NICHT
   ausgeführt: die Installation selbst (sudo), ein erfolgreicher App-Build;
   Cygwin/Windows (Skript bricht dort nach Aktenlage mit Hinweis ab).
+
+## 2026-11-29 11:58 – App baut lokal: build-tools auf 35.0.0 festgelegt
+Prompt: "schau noch mal es wurde einiges nach installiert"
+
+- Ursache: `./gradlew :app:assembleDebug` brach mit „Failed to install …
+  build-tools;34.0.0 … licences have not been accepted“ ab. AGP 8.7.3 verlangt
+  ohne Angabe build-tools 34.0.0; installiert ist unter `/usr/lib/android-sdk`
+  (root-eigen, Gradle kann dort nicht nachladen) nur 35.0.0.
+- Fix: `buildToolsVersion = "35.0.0"` in `app/build.gradle.kts` (passend zu
+  `compileSdk = 35`). `scripts/setup-dev-env.sh` liest diesen Wert und
+  installiert dieselbe Version.
+- Verifikation auf ws1 mit `/usr/lib/jvm/java-17-openjdk-amd64` und
+  `ANDROID_HOME=/usr/lib/android-sdk`:
+  `./gradlew :core:test :app:assembleDebug :app:assembleRelease` →
+  BUILD SUCCESSFUL. `app-debug.apk` 6,1 MB, `app-release.apk` 2,2 MB (R8),
+  `aapt2 dump badging`: io.github.ferdiumandroid 0.1.0, minSdk 26,
+  compileSdk 35; `apksigner verify`: Release mit Debug-Schlüssel signiert
+  (wie in `app/build.gradle.kts` vorgesehen). Damit ist der Android-Teil
+  erstmals kompiliert. NICHT geprüft: Lauf auf Gerät/Emulator, GitHub Actions.
+- Korrektur: In den Einträgen von 11:27 stand fälschlich „ws2“, gearbeitet
+  wurde auf ws1 (`uname -n`); dort berichtigt.

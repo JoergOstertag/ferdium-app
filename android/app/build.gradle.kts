@@ -6,6 +6,9 @@ plugins {
 android {
     namespace = "io.github.ferdiumandroid"
     compileSdk = 35
+    // Fest auf 35.0.0 (passend zu compileSdk): AGP 8.7 nimmt sonst 34.0.0 und
+    // bricht ab, wenn nur build-tools 35 installiert ist (Ubuntu/sdkmanager-Setup).
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "io.github.ferdiumandroid"
