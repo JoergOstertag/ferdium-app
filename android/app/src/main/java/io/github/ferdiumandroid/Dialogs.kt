@@ -13,6 +13,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import io.github.ferdiumandroid.core.FerdiumApi
+import io.github.ferdiumandroid.core.LoginHint
+import io.github.ferdiumandroid.core.LoginHints
 import io.github.ferdiumandroid.core.RecipeConfig
 import io.github.ferdiumandroid.core.RecipePreview
 import io.github.ferdiumandroid.core.RecipePreviews
@@ -149,8 +151,15 @@ object Dialogs {
         val needsUrl = recipe.hasCustomUrl || recipe.hasHostedOption || recipe.serviceURL.isNullOrBlank()
         val url = a.field(a.getString(R.string.hint_custom_url), type = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI).takeIf { needsUrl }
         val desktop = CheckBox(a).apply { setText(R.string.desktop_mode); isChecked = true }
+        val loginHint = when (LoginHints.forRecipe(recipe.id)) {
+            LoginHint.WHATSAPP_PHONE_LINK -> R.string.hint_login_whatsapp
+            LoginHint.TELEGRAM_PHONE_CODE -> R.string.hint_login_telegram
+            LoginHint.GOOGLE_EMBEDDED_LOGIN -> R.string.hint_login_google
+            null -> null
+        }
         val views = listOfNotNull<View>(
             recipe.message?.let { m -> TextView(a).apply { text = m } },
+            loginHint?.let { res -> TextView(a).apply { setText(res) } },
             name, team, url, desktop,
         )
         AlertDialog.Builder(a)

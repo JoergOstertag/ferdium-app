@@ -133,3 +133,34 @@ Prompt: "über den Dateimanager hat es geklappt, App installiert ..."
   verschiedene Debug-Schlüssel je Bau-Rechner).
 - Noch offen (TODO): Funktionstest der Dienste auf dem Gerät.
 
+
+## 2026-11-29 14:04 – Anmeldehinweise; Login-Wege dokumentiert; TODO mit Übersicht
+Prompt: "erledige das alles" / "und danach pushe" (bezogen auf den Vorschlag:
+Telefonnummer-Hinweis für WhatsApp/Telegram, Autofill und Google-Login
+prüfen, Passkeys)
+
+- Neu `core/.../LoginHints.kt`: ordnet Rezept-IDs einem Anmeldehinweis zu
+  (WhatsApp → „Mit Telefonnummer verknüpfen“, Telegram → Code per App,
+  Gmail/Google-*/Hangouts Chat → Hinweis auf Googles Sperre für eingebettete
+  Ansichten). `Dialogs.configureService` zeigt den Text über den Eingabefeldern,
+  Texte in `res/values/strings.xml`. 3 neue Unit-Tests (`LoginHintsTest`).
+- Autofill: nichts zu ändern – die WebView unterstützt das Autofill-Framework
+  ab Android 8, und die App schaltet es nirgends ab (`grep -ri autofill`
+  leer). Prüfung auf dem Gerät als TODO 18.
+- Passkeys: nach Aktenlage nicht machbar, daher kein Code. androidx.webkit
+  1.12.1 hat `WebSettingsCompat.setWebAuthenticationSupport` (mit `javap` in
+  der AAR nachgesehen), aber „FOR_APP“ setzt eine Digital-Asset-Links-Zuordnung
+  des Dienstes zu dieser App voraus, „FOR_BROWSER“ ist zugelassenen Browsern
+  vorbehalten. In README „Anmeldung bei den Diensten“ begründet.
+- Google-Login: kein Code, bis feststeht, ob er in der WebView scheitert
+  (TODO 19 → 15).
+- README: neuer Abschnitt „Anmeldung bei den Diensten“; veralteter Satz „ohne
+  Gerät erstellt“ in „Grenzen“ ersetzt; `LoginHints.kt` im Projektaufbau.
+- TODO.md nach den globalen Regeln umgebaut: Übersicht im Kopf, feste Nummern
+  1–20, Gerätetests in der PRÜFLISTE (Handy). Neu: 14 (Lint-Fehler
+  `RestrictedApi` in `ServiceHost.kt:120`, schon vorher vorhanden, beim
+  `lintDebug`-Lauf aufgefallen), 15, 18, 19, 20.
+- Verifikation auf ws1, JDK 17: `./gradlew :core:test :app:assembleDebug
+  :app:assembleRelease :app:lintDebug` → BUILD SUCCESSFUL, 33/33 Tests grün;
+  Lint: 1 Fehler (= TODO 14, nicht neu). Auf dem Gerät NICHT geprüft:
+  Darstellung der Hinweise im Dialog.

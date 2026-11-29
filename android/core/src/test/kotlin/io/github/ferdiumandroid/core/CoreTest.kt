@@ -315,3 +315,27 @@ class WebviewShimTest {
         assertTrue(js.contains("__fn(window.Ferdium, window.__ferdiumSettings)"))
     }
 }
+
+class LoginHintsTest {
+    @Test
+    fun whatsappAndTelegramGetPhoneHints() {
+        assertEquals(LoginHint.WHATSAPP_PHONE_LINK, LoginHints.forRecipe("whatsapp"))
+        assertEquals(LoginHint.WHATSAPP_PHONE_LINK, LoginHints.forRecipe("WhatsApp"))
+        assertEquals(LoginHint.TELEGRAM_PHONE_CODE, LoginHints.forRecipe("telegram"))
+    }
+
+    @Test
+    fun googleServicesGetEmbeddedLoginHint() {
+        assertEquals(LoginHint.GOOGLE_EMBEDDED_LOGIN, LoginHints.forRecipe("gmail"))
+        assertEquals(LoginHint.GOOGLE_EMBEDDED_LOGIN, LoginHints.forRecipe("google-calendar"))
+        assertEquals(LoginHint.GOOGLE_EMBEDDED_LOGIN, LoginHints.forRecipe("hangoutschat"))
+    }
+
+    @Test
+    fun otherServicesGetNoHint() {
+        assertNull(LoginHints.forRecipe("slack"))
+        assertNull(LoginHints.forRecipe("discord"))
+        // Kein Präfix-Fehlgriff: „whatsappx“ ist nicht WhatsApp.
+        assertNull(LoginHints.forRecipe("whatsappx"))
+    }
+}
