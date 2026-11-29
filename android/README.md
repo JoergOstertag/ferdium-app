@@ -54,8 +54,23 @@ zur Android-App nur:
    („Installation aus unbekannten Quellen“ erlauben).
 
 ### Variante B: lokal
-Voraussetzung: JDK 17 und Android-SDK (z. B. über Android Studio). Gradle 8.14
-läuft nicht mit JDK 25; dann `JAVA_HOME` auf ein JDK 17 setzen.
+Voraussetzung: JDK 17 und Android-SDK. Gradle 8.14 läuft nicht mit JDK 25;
+dann `JAVA_HOME` auf ein JDK 17 setzen.
+
+Unter Ubuntu/Debian richtet `scripts/setup-dev-env.sh` beides systemweit per
+apt ein (`openjdk-17-jdk` und die `google-android-*-installer`-Pakete aus
+multiverse nach `/usr/lib/android-sdk`, dazu `/etc/profile.d/ferdium-android-dev.sh`
+mit `JAVA_HOME`/`ANDROID_HOME` und `local.properties`):
+```bash
+scripts/setup-dev-env.sh --check     # zeigt, was fehlt
+scripts/setup-dev-env.sh             # installiert (sudo, Lizenzdialog)
+```
+Die Build-Tools-Version nimmt das Skript aus `buildToolsVersion` in
+`app/build.gradle.kts`, ohne Eintrag 34.0.0 (Vorgabe des Android-Gradle-Plugins
+8.7). Weil
+`/usr/lib/android-sdk` root gehört, kann Gradle fehlende SDK-Pakete nicht
+selbst nachladen; andere Versionen über `--build-tools`/`--platform` bzw. das
+passende apt-Paket. Unter Windows: Android Studio (bringt JDK und SDK mit).
 ```bash
 ./gradlew :core:test            # Unit-Tests der Logik
 node --test js-tests/shim.test.mjs   # Tests der JS-Rezept-Laufzeit
