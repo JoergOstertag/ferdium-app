@@ -116,12 +116,16 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
+        // Frischer Prozess (noch keine WebView): liegengebliebene Profile entfernter
+        // Dienste löschen – beim Entfernen selbst hält die WebView sie oft noch fest.
+        if (app.hosts.isEmpty()) ServiceHost.deleteOrphanProfiles(app.settings.loadServices().map { it.id })
         reloadServices()
         if (app.settings.isLoggedIn) syncWithServer(silent = true)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent) // sonst liefert getIntent() weiter den Start-Intent
         intent.getStringExtra(Notifications.EXTRA_SERVICE_ID)?.let { selectTab(it) }
     }
 
@@ -316,13 +320,18 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
                     val api = FerdiumApi(settings.serverUrl, app.transport, token)
                     val fresh = api.services()
                     runCatching { settings.cacheServerRecipes(api.recipes()) } // Auswahlliste, optional
-                    val merged = ServiceMerge.mergeServerServices(settings.loadServices(), fresh)
-                    settings.saveServices(merged)
-                    fresh.size
+                    fresh
                 }
             }
             progress.visibility = View.GONE
-            result.onSuccess { n ->
+            result.onSuccess { fresh ->
+                // Zusammenführen erst hier auf dem Main-Thread: Lesen und Schreiben der
+                // Dienstliste im IO-Thread hätte eine Änderung verloren, die der Nutzer
+                // währenddessen gemacht hat (Dienst hinzugefügt, umbenannt …).
+                // Abgemeldet, während die Anfrage lief? Dann nichts übernehmen.
+                if (settings.token != token) return@onSuccess
+                settings.saveServices(ServiceMerge.mergeServerServices(settings.loadServices(), fresh))
+                val n = fresh.size
                 reloadServices()
                 if (!silent) toast(resources.getQuantityString(R.plurals.synced, n, n))
             }.onFailure { e ->
@@ -374,7 +383,12 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
             progress.visibility = View.GONE
             if (failed.isNotEmpty()) toast(getString(R.string.error_recipe_download, failed.joinToString()))
             else toast(getString(R.string.recipes_updated))
-            app.hosts.values.forEach { it.webView.reload() }
+            // Erst abgleichen: Hat sich die serviceURL eines Rezepts geändert, baut
+            // reloadServices() die WebView mit der neuen URL neu auf (lädt dabei frisch).
+            // Nur die unverändert gebliebenen WebViews brauchen ein reload().
+            val before = app.hosts.values.toSet()
+            reloadServices()
+            app.hosts.values.filter { it in before }.forEach { it.webView.reload() }
         }
     }
 

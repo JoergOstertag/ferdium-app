@@ -92,7 +92,7 @@ class FerdiumApi(
     companion object {
         const val DEFAULT_SERVER = "https://api.ferdium.org"
 
-        /** Rezept-IDs: nur Kleinbuchstaben, Ziffern, `-`, `_`, `.` – schützt vor Pfad-Tricks. */
+        /** Rezept-IDs: Buchstaben, Ziffern, `-`, `_`, `.` (nicht am Anfang) – schützt vor Pfad-Tricks. */
         val RECIPE_ID = Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
 
         /**

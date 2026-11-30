@@ -164,3 +164,72 @@ prüfen, Passkeys)
   :app:assembleRelease :app:lintDebug` → BUILD SUCCESSFUL, 33/33 Tests grün;
   Lint: 1 Fehler (= TODO 14, nicht neu). Auf dem Gerät NICHT geprüft:
   Darstellung der Hinweise im Dialog.
+
+## 2026-11-30 10:14 – Logik-Check der Android-App, gefundene Fehler behoben
+Prompt: "Bitte kompletten logik ckeck der android Version"
+
+Gesamten Code unter `android/` durchgesehen (core, app, JS-Laufzeit, Tests,
+Manifest, Build) und mit der Desktop-App verglichen (`src/jsUtils.ts`,
+`src/models/Service.ts`, `src/webview/notifications.ts`). Behoben:
+
+- **Badge-Zahlen falsch** (`ferdium-shim.js`): `safeParseInt` entfernte vor
+  dem Parsen alle Nicht-Ziffern. Aus „2 von 10“ wurde 210, aus „1.5“ 15.
+  Ferdium nimmt `Number.parseInt(text, 10)` (führende Zahl). Jetzt identisch.
+- **Absturz durch Webseite** (`ServiceHost.openExternal`): Über
+  `Ferdium.openNewWindow`/`shell.openExternal` konnte jede Seite eine
+  `file://`-URL an Android geben; ein `file://`-Intent wirft ab Android 7
+  `FileUriExposedException` → App-Absturz. Neu `LinkPolicy.isAllowedExternalUrl`
+  (sperrt file/content/javascript/data/blob/about), außerdem werden alle
+  Laufzeitfehler beim Starten des Ziels abgefangen.
+- **Absturz beim Download auf Android 8/9** (`ServiceHost.startDownload`):
+  `setDestinationInExternalPublicDir` verlangt dort `WRITE_EXTERNAL_STORAGE`,
+  das die App nicht hat → `SecurityException`. Unter API 29 jetzt der
+  App-eigene Download-Ordner; `enqueue` abgesichert, neuer Text
+  `download_failed`.
+- **Abmelden wurde rückgängig gemacht** (`MainActivity.syncWithServer`): Lief
+  ein Sync, während man sich abmeldete, schrieb er die Server-Dienste danach
+  wieder in die Liste. Außerdem las und schrieb der IO-Thread die Dienstliste
+  und konnte eine gleichzeitige Änderung (Dienst hinzugefügt/umbenannt)
+  überschreiben. Jetzt: nur Abruf im IO-Thread, Zusammenführen auf dem
+  Main-Thread und nur, wenn das Token noch dasselbe ist.
+- **Logins entfernter Dienste blieben liegen**: `ProfileStore.deleteProfile`
+  scheitert, solange die gerade zerstörte WebView das Profil hält
+  (`runCatching` verschluckte das). Neu `core/Profiles.kt` +
+  `ServiceHost.deleteOrphanProfiles`: beim Start eines frischen Prozesses
+  werden `svc-*`-Profile ohne Dienst gelöscht.
+- **IP-Adressen als gleiche Domain** (`LinkPolicy`): Die Zwei-Label-Regel
+  machte aus `10.0.1.10` und `192.168.1.10` beide „1.10“. IP-Adressen werden
+  jetzt exakt verglichen (selbst gehostete Dienste im LAN).
+- **Login-Weiterleitungen im Browser** (`LinkPolicy.shouldOpenExternally`):
+  Auch Server-Weiterleitungen (keine Klicks) auf eine fremde Domain gingen in
+  den System-Browser, z. B. messenger.com → facebook.com mitten im Login.
+  Weiterleitungen (`WebResourceRequest.isRedirect`) bleiben jetzt im Dienst,
+  wie Navigationen am Desktop. `javascript:` wird nicht mehr nach außen gereicht.
+- **Rezept-URL-Änderung ohne Wirkung** („Rezepte aktualisieren“): Es wurde nur
+  `reload()` aufgerufen; eine geänderte `serviceURL` kam nie an. Jetzt erst
+  `reloadServices()` (baut geänderte Dienste neu auf), dann `reload()` der
+  übrigen.
+- **Popup-Leck im Hintergrund** (`ServiceHost.createPopup`): Ohne Activity
+  blieb ein internes Popup als unsichtbare WebView bestehen; wird verworfen.
+- **Platzhalter im Dienstnamen** (`WebviewShim.shim`): `__DARK__` wurde nach
+  den Settings ersetzt und konnte so den Dienstnamen verändern. Settings
+  (Nutzerdaten) werden jetzt zuletzt eingesetzt.
+- Server-Dienstliste: `isNotificationEnabled`, `isBadgeEnabled`, `order` fallen
+  wie `isEnabled`/`isMuted` auf `settings` zurück.
+- `onNewIntent` ruft `setIntent`; Kommentar zu `RECIPE_ID` berichtigt
+  (Großbuchstaben sind erlaubt).
+- js-tests: Ersetzungen per Funktion, damit `$&`/`$'` in Rezeptcode oder
+  Namen nicht als Ersetzungsmuster gelten (betraf nur die Tests, Kotlin
+  ersetzt wörtlich).
+- Gefunden, nicht behoben (TODO 21–24): synchroner Netzabruf im Brücken-Thread,
+  Benachrichtigungsgruppe ohne Zusammenfassung, 401-Meldung bei jedem Start,
+  Rezeptordner ohne Lesesperre. Zeilenverweis in TODO 14 auf
+  `ServiceHost.kt:122` nachgeführt.
+- Tests: 7 neue Kotlin-Tests (40 statt 33), 1 neuer JS-Test (12 statt 11),
+  erweiterter safeParseInt-Test.
+- Verifikation in der Cloud-Sitzung (Linux, JDK 21): `node --test
+  js-tests/shim.test.mjs` 12/12 grün; `scripts/test-core-offline.sh` mit
+  Gradle 8.14.3 → 40/40 grün. NICHT lokal geprüft: Kompilieren des
+  App-Moduls (`./gradlew` scheitert hier, weil dl.google.com gesperrt ist;
+  siehe GitHub-Actions-Lauf des Branches), Gerätetest (TODO 25).
+

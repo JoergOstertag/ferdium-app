@@ -287,6 +287,42 @@ class BadgesAndLinksTest {
     }
 
     @Test
+    fun linkPolicyComparesIpAddressesExactly() {
+        // Vorher: beide „1.10“ nach der Zwei-Label-Regel → fälschlich gleiche Domain.
+        assertTrue(LinkPolicy.shouldOpenExternally("http://192.168.1.10:8065", "http://10.0.1.10/x"))
+        assertFalse(LinkPolicy.shouldOpenExternally("http://192.168.1.10:8065", "http://192.168.1.10/team"))
+        assertTrue(LinkPolicy.isIpLiteral("[::1]"))
+        assertFalse(LinkPolicy.isIpLiteral("chat.firma.de"))
+        assertTrue(LinkPolicy.sameSite("a.firma.de", "b.firma.de"))
+    }
+
+    @Test
+    fun redirectsStayInService() {
+        val msg = "https://www.messenger.com/"
+        // Klick auf Fremd-Link → Browser; Server-Weiterleitung (Login-Ablauf) → bleibt.
+        assertTrue(LinkPolicy.shouldOpenExternally(msg, "https://www.facebook.com/login"))
+        assertFalse(LinkPolicy.shouldOpenExternally(msg, "https://www.facebook.com/login", isRedirect = true))
+        // Nicht-Web-Schemata gehen auch bei Weiterleitung an Android.
+        assertTrue(LinkPolicy.shouldOpenExternally(msg, "mailto:a@b.de", isRedirect = true))
+        // javascript: bleibt in der Seite.
+        assertFalse(LinkPolicy.shouldOpenExternally(msg, "javascript:void(0)"))
+    }
+
+    @Test
+    fun externalUrlSchemeWhitelist() {
+        assertTrue(LinkPolicy.isAllowedExternalUrl("https://heise.de"))
+        assertTrue(LinkPolicy.isAllowedExternalUrl("mailto:a@b.de"))
+        assertTrue(LinkPolicy.isAllowedExternalUrl("tel:+49123"))
+        assertTrue(LinkPolicy.isAllowedExternalUrl("intent://scan/#Intent;scheme=zxing;end"))
+        assertFalse(LinkPolicy.isAllowedExternalUrl("file:///sdcard/geheim.txt"))
+        assertFalse(LinkPolicy.isAllowedExternalUrl("FILE:///sdcard/x"))
+        assertFalse(LinkPolicy.isAllowedExternalUrl("content://com.example/x"))
+        assertFalse(LinkPolicy.isAllowedExternalUrl("javascript:alert(1)"))
+        assertFalse(LinkPolicy.isAllowedExternalUrl("keinschema"))
+        assertFalse(LinkPolicy.isAllowedExternalUrl(""))
+    }
+
+    @Test
     fun desktopUserAgentKeepsChromeVersion() {
         val mobile = "Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36"
         val desktop = UserAgents.desktopFrom(mobile)
@@ -309,10 +345,44 @@ class WebviewShimTest {
     }
 
     @Test
+    fun serviceNameCannotAlterOtherPlaceholders() {
+        // Vorher wurde __DARK__ NACH den Settings ersetzt → der Name wurde verändert.
+        val s = ServiceConfig("id1", "x", "Mein __DARK__ Dienst")
+        val js = WebviewShim.shim(s, "https://x.de", darkMode = true)
+        assertTrue(js.contains("Mein __DARK__ Dienst"))
+    }
+
+    @Test
     fun wrapRecipeCallsExport() {
         val js = WebviewShim.wrapRecipe("module.exports = Ferdium => {};")
         assertTrue(js.contains("module.exports = Ferdium => {};"))
         assertTrue(js.contains("__fn(window.Ferdium, window.__ferdiumSettings)"))
+    }
+}
+
+class ProfilesTest {
+    @Test
+    fun nameForReplacesUnsafeCharacters() {
+        assertEquals("svc-a_b-1", Profiles.nameFor("a/b-1"))
+    }
+
+    @Test
+    fun orphansAreUnknownServiceProfilesOnly() {
+        val existing = listOf("Default", "svc-keep", "svc-gone", "fremd", "svc-a_b")
+        assertEquals(listOf("svc-gone"), Profiles.orphans(existing, listOf("keep", "a/b")))
+        assertEquals(emptyList<String>(), Profiles.orphans(listOf("Default"), emptyList()))
+    }
+}
+
+class ServerSettingsFallbackTest {
+    @Test
+    fun notificationBadgeAndOrderFallBackToSettings() {
+        val list = ServiceJson.parseServerList(
+            """[{"id":"1","recipeId":"slack","settings":{"isNotificationEnabled":false,"isBadgeEnabled":"0","order":4}}]""",
+        )
+        assertFalse(list[0].isNotificationEnabled)
+        assertFalse(list[0].isBadgeEnabled)
+        assertEquals(4, list[0].order)
     }
 }
 

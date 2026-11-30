@@ -14,11 +14,19 @@ const shimTemplate = readFileSync(new URL('ferdium-shim.js', RES), 'utf8');
 const wrapper = readFileSync(new URL('ferdium-recipe-wrapper.js', RES), 'utf8');
 
 /** Baut den Shim wie WebviewShim.kt (gleiche Platzhalter). */
+// Ersetzungen per Funktion: Ein String als Ersatz würde `$&`, `$'` usw. als
+// Muster deuten und Rezeptcode/Namen mit `$` verfälschen. Reihenfolge wie in
+// WebviewShim.kt: Settings (Nutzerdaten) zuletzt.
 function buildShim(settings = { id: 's1', name: 'Test' }, dark = false) {
   return shimTemplate
-    .replace('__BRIDGE__', JSON.stringify('FerdiumNative'))
-    .replace('__SETTINGS__', JSON.stringify(settings))
-    .replace('__DARK__', String(dark));
+    .replace('__BRIDGE__', () => JSON.stringify('FerdiumNative'))
+    .replace('__DARK__', () => String(dark))
+    .replace('__SETTINGS__', () => JSON.stringify(settings));
+}
+
+/** Wie WebviewShim.wrapRecipe (wörtliche Ersetzung). */
+function wrap(code) {
+  return wrapper.replace('/*__RECIPE_CODE__*/', () => code);
 }
 
 /** Simulierte Seite mit aufzeichnender nativer Brücke. */
@@ -81,7 +89,7 @@ function createPage(recipeFiles = {}) {
 test('Shim stellt Ferdium-API bereit und meldet Badges nur bei Änderung', () => {
   const p = createPage();
   p.run(buildShim());
-  p.run(wrapper.replace('/*__RECIPE_CODE__*/', `
+  p.run(wrap(`
     module.exports = Ferdium => { let n = 0; Ferdium.loop(() => { Ferdium.setBadge('3', n++ > 0 ? 1 : 0); }); };
   `));
   p.tick(); p.tick(); p.tick();
@@ -96,6 +104,19 @@ test('safeParseInt verhält sich wie Ferdium', () => {
   assert.equal(f('12 neue'), 12);
   assert.equal(f('abc'), 0);
   assert.equal(f(-4), 0);
+  // Wie Number.parseInt in ferdium-app: führende Zahl, Rest ignoriert.
+  assert.equal(f('2 von 10'), 2); // vorher 210
+  assert.equal(f('1.5'), 1); // vorher 15
+  assert.equal(f('(3)'), 0); // Desktop liefert hier ebenfalls 0
+  assert.equal(f(7), 7);
+});
+
+test('Rezeptcode mit $-Mustern bleibt unverändert', () => {
+  const p = createPage();
+  p.run(buildShim({ id: 's', name: "$& $' $`" }));
+  p.run(wrap("module.exports = Ferdium => { window.__x = '$&' + \"$'\"; };"));
+  assert.equal(p.run('window.__x'), "$&$'");
+  assert.equal(p.run('window.__ferdiumSettings.name'), "$& $' $`");
 });
 
 test('Notification und ServiceWorker-Benachrichtigungen gehen an die Brücke, onNotify transformiert', async () => {
@@ -111,7 +132,7 @@ test('Notification und ServiceWorker-Benachrichtigungen gehen an die Brücke, on
 test('injectCSS löst __dirname-Pfade auf und nutzt adoptedStyleSheets', () => {
   const p = createPage({ 'service.css': 'body{color:red}' });
   p.run(buildShim());
-  p.run(wrapper.replace('/*__RECIPE_CODE__*/', `
+  p.run(wrap(`
     const _path = require('path');
     module.exports = Ferdium => { Ferdium.injectCSS(_path.join(__dirname, 'service.css')); Ferdium.injectJSUnsafe(_path.join(__dirname, 'x.js')); };
   `));
@@ -123,7 +144,7 @@ test('injectCSS löst __dirname-Pfade auf und nutzt adoptedStyleSheets', () => {
 test('Wrapper läuft nur einmal und fängt Rezeptfehler ab', () => {
   const p = createPage();
   p.run(buildShim());
-  const bad = wrapper.replace('/*__RECIPE_CODE__*/', `throw new Error('kaputt');`);
+  const bad = wrap(`throw new Error('kaputt');`);
   const origError = console.error; console.error = () => {};
   try { p.run(bad); p.run(bad); } finally { console.error = origError; }
   assert.equal(p.run('window.__ferdiumRecipeLoaded'), true);
@@ -152,7 +173,7 @@ for (const file of readdirSync(fixturesDir).filter(f => f.endsWith('.webview.js'
     const errors = [];
     const origError = console.error; console.error = (...a) => errors.push(a);
     try {
-      p.run(wrapper.replace('/*__RECIPE_CODE__*/', readFileSync(new URL(file, fixturesDir), 'utf8')));
+      p.run(wrap(readFileSync(new URL(file, fixturesDir), 'utf8')));
       p.tick(); // ein Poll-Durchlauf mit leerem DOM darf nicht eskalieren
     } finally { console.error = origError; }
     assert.deepEqual(errors.filter(e => String(e[0]).includes('Rezeptfehler')), []);

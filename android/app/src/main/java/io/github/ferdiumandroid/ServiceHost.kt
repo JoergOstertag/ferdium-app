@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.MutableContextWrapper
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.os.Message
 import android.util.Log
@@ -30,6 +31,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import io.github.ferdiumandroid.core.Badge
 import io.github.ferdiumandroid.core.LinkPolicy
+import io.github.ferdiumandroid.core.Profiles
 import io.github.ferdiumandroid.core.RecipeConfig
 import io.github.ferdiumandroid.core.ServiceConfig
 import io.github.ferdiumandroid.core.UserAgents
@@ -156,7 +158,8 @@ class ServiceHost(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (!request.isForMainFrame) return false
             val target = request.url.toString()
-            if (LinkPolicy.shouldOpenExternally(url, target)) {
+            // Server-Weiterleitungen (isRedirect) bleiben im Dienst, nur echte Klicks gehen raus.
+            if (LinkPolicy.shouldOpenExternally(url, target, request.isRedirect)) {
                 openExternal(target)
                 return true
             }
@@ -218,8 +221,17 @@ class ServiceHost(
                     android.os.Handler(android.os.Looper.getMainLooper()).post { popup.destroy() }
                     true
                 } else {
-                    callbacks?.showPopup(this@ServiceHost, popup)
-                    false
+                    val cb = callbacks
+                    if (cb == null) {
+                        // Keine Activity da (App im Hintergrund): Popup kann nicht
+                        // angezeigt werden → verwerfen statt als unsichtbare WebView zu lecken.
+                        popup.stopLoading()
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { popup.destroy() }
+                        true
+                    } else {
+                        cb.showPopup(this@ServiceHost, popup)
+                        false
+                    }
                 }
             }
 
@@ -251,6 +263,12 @@ class ServiceHost(
 
     fun openExternal(target: String?) {
         if (target.isNullOrBlank()) return
+        // Die Webseite kann hier beliebige URLs hineinreichen (Ferdium.openNewWindow,
+        // shell.openExternal). file:/content:/javascript: … nie an andere Apps geben.
+        if (!LinkPolicy.isAllowedExternalUrl(target)) {
+            Log.w(TAG, "Externe URL mit unzulässigem Schema verworfen")
+            return
+        }
         val ctx: Context = contextWrapper.baseContext
         val intent = try {
             if (target.startsWith("intent:")) {
@@ -271,6 +289,11 @@ class ServiceHost(
             ctx.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(app, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
+        } catch (e: RuntimeException) {
+            // z. B. SecurityException einer Ziel-App, die nicht exportiert ist –
+            // ein Link aus einer Webseite darf die App nicht abstürzen lassen.
+            Log.w(TAG, "Link konnte nicht geöffnet werden: ${e.javaClass.simpleName}")
+            Toast.makeText(app, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -287,10 +310,24 @@ class ServiceHost(
             userAgent?.let { addRequestHeader("User-Agent", it) }
             setTitle(fileName)
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // Ab Android 10 darf der DownloadManager ohne Berechtigung nach „Download“.
+                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            } else {
+                // Android 8/9: der öffentliche Ordner verlangt WRITE_EXTERNAL_STORAGE
+                // (sonst SecurityException → Absturz). App-eigener Ordner geht ohne;
+                // die Datei ist über die Download-Benachrichtigung erreichbar.
+                setDestinationInExternalFilesDir(app, Environment.DIRECTORY_DOWNLOADS, fileName)
+            }
         }
-        (app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-        Toast.makeText(app, app.getString(R.string.download_started, fileName), Toast.LENGTH_SHORT).show()
+        try {
+            (app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+            Toast.makeText(app, app.getString(R.string.download_started, fileName), Toast.LENGTH_SHORT).show()
+        } catch (e: RuntimeException) {
+            // z. B. DownloadManager deaktiviert oder kein externer Speicher eingehängt.
+            Log.w(TAG, "Download fehlgeschlagen: ${e.javaClass.simpleName}")
+            Toast.makeText(app, R.string.download_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     /** Cookies + Web-Speicher dieses Dienstes löschen (Abmelden im Dienst). */
@@ -327,12 +364,31 @@ class ServiceHost(
     companion object {
         private const val TAG = "ServiceHost"
 
-        fun profileNameFor(serviceId: String) = "svc-" + serviceId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        fun profileNameFor(serviceId: String) = Profiles.nameFor(serviceId)
 
-        /** Profil eines entfernten Dienstes löschen (nur wenn keine WebView es nutzt). */
+        /**
+         * Profil eines entfernten Dienstes löschen. Schlägt fehl, solange die gerade
+         * zerstörte WebView es noch hält – dann räumt [deleteOrphanProfiles] beim
+         * nächsten Start auf.
+         */
         fun deleteProfile(serviceId: String) {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return
             runCatching { ProfileStore.getInstance().deleteProfile(profileNameFor(serviceId)) }
+        }
+
+        /**
+         * Löscht Profile (Cookies, Logins) entfernter Dienste. Nur aufrufen, bevor
+         * eine Dienst-WebView existiert (frischer Prozess), Main-Thread.
+         */
+        fun deleteOrphanProfiles(serviceIds: Collection<String>) {
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return
+            runCatching {
+                val store = ProfileStore.getInstance()
+                Profiles.orphans(store.allProfileNames, serviceIds).forEach { name ->
+                    runCatching { store.deleteProfile(name) }
+                        .onFailure { Log.w(TAG, "Profil $name nicht löschbar: ${it.message}") }
+                }
+            }
         }
     }
 }

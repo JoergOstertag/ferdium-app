@@ -16,20 +16,60 @@ object LinkPolicy {
     )
 
     /**
+     * Schemata, die nie an andere Apps gereicht werden dürfen: `file:`/`content:`
+     * würden lokale Dateien preisgeben (und `file://` in einem Intent löst ab
+     * Android 7 eine `FileUriExposedException` aus → Absturz), `javascript:`/
+     * `data:`/`blob:`/`about:` sind nur innerhalb der Seite sinnvoll.
+     */
+    private val NEVER_EXTERNAL = setOf("file", "content", "javascript", "data", "blob", "about")
+
+    /**
+     * @param isRedirect `true`, wenn die Navigation eine Server-Weiterleitung ist
+     *   (kein Klick des Nutzers). Weiterleitungen auf http(s) bleiben in der
+     *   WebView – sonst landen Login-Abläufe über Fremd-Domains (z. B.
+     *   messenger.com → facebook.com) mitten im Ablauf im System-Browser.
+     *   Ferdium am Desktop lässt Navigationen im Dienst ebenfalls zu.
      * @return `true` → extern öffnen; `false` → in der WebView bleiben.
      */
-    fun shouldOpenExternally(serviceUrl: String, targetUrl: String): Boolean {
+    fun shouldOpenExternally(serviceUrl: String, targetUrl: String, isRedirect: Boolean = false): Boolean {
         val target = runCatching { URI(targetUrl) }.getOrNull() ?: return true
         val scheme = target.scheme?.lowercase() ?: return true
-        // Nicht-Web-Schemata (mailto:, tel:, intent:, …) immer an Android übergeben.
-        if (scheme != "http" && scheme != "https") return scheme != "about" && scheme != "blob" && scheme != "data"
+        // Nicht-Web-Schemata (mailto:, tel:, intent:, …) an Android übergeben;
+        // seiteninterne Schemata bleiben in der WebView.
+        if (scheme != "http" && scheme != "https") return scheme !in setOf("about", "blob", "data", "javascript")
+        if (isRedirect) return false
         val targetHost = target.host?.lowercase() ?: return true
         val serviceHost = runCatching { URI(serviceUrl).host?.lowercase() }.getOrNull() ?: return true
 
-        if (registrableDomain(targetHost) == registrableDomain(serviceHost)) return false
+        if (sameSite(targetHost, serviceHost)) return false
         if (LOGIN_HOSTS.any { targetHost == it || targetHost.endsWith(".$it") }) return false
         return true
     }
+
+    /**
+     * Darf [url] per Intent an eine andere App gehen? Schützt [NEVER_EXTERNAL]-
+     * Schemata, die eine Webseite über `Ferdium.openNewWindow`/`shell.openExternal`
+     * sonst beliebig an die native Seite reichen könnte.
+     */
+    fun isAllowedExternalUrl(url: String): Boolean {
+        val scheme = url.trim().substringBefore(':', "").lowercase()
+        if (scheme.isEmpty() || !Regex("^[a-z][a-z0-9+.-]*$").matches(scheme)) return false
+        return scheme !in NEVER_EXTERNAL
+    }
+
+    /**
+     * Gleiche „Site“? IP-Adressen werden exakt verglichen – die Zwei-Label-
+     * Regel aus [registrableDomain] würde sonst `10.0.1.10` und
+     * `192.168.1.10` (beide „1.10“) als dieselbe Domain werten.
+     */
+    fun sameSite(a: String, b: String): Boolean {
+        if (isIpLiteral(a) || isIpLiteral(b)) return a.trimEnd('.') == b.trimEnd('.')
+        return registrableDomain(a) == registrableDomain(b)
+    }
+
+    /** IPv4 (`1.2.3.4`) oder IPv6 (`[::1]` bzw. `::1`, wie `URI.host` sie liefert). */
+    fun isIpLiteral(host: String): Boolean =
+        host.contains(':') || Regex("^\\d{1,3}(\\.\\d{1,3}){3}\\.?$").matches(host)
 
     /**
      * Vereinfachte „registrierbare Domain“ (letzte zwei Labels, bzw. drei bei
