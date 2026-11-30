@@ -31,10 +31,12 @@ object WebviewShim {
             service.customUrl?.let { put("customUrl", it) }
             put("isDarkModeEnabled", darkMode)
         }.toString()
+        // __SETTINGS__ zuletzt: Die Settings enthalten Nutzerdaten (Dienstname).
+        // Würde danach noch ersetzt, könnte ein Name wie „__DARK__“ verändert werden.
         return template
             .replace("__BRIDGE__", JsonPrimitive(BRIDGE_NAME).toString())
-            .replace("__SETTINGS__", settings)
             .replace("__DARK__", darkMode.toString())
+            .replace("__SETTINGS__", settings)
     }
 
     /**

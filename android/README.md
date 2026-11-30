@@ -134,8 +134,9 @@ core/   Reines Kotlin (JVM), ohne Android testbar
   Recipe.kt         package.json-Parser, URL-Auflösung ({teamId}, eigene URL)
   Service.kt        Dienst-Modell, JSON, Zusammenführung lokal/Server
   TarGz.kt          Entpacker für Rezeptpakete (mit Zip-Slip-Schutz)
-  Badges.kt, LinkPolicy.kt (externe Links, Desktop-User-Agent)
+  Badges.kt, LinkPolicy.kt (externe Links, erlaubte Schemata, Desktop-User-Agent)
   LoginHints.kt     Anmeldehinweis je Dienst (WhatsApp, Telegram, Google)
+  Profiles.kt       Profilnamen je Dienst, Aufräumen verwaister Profile
   WebviewShim.kt + resources/ferdium-shim.js, ferdium-recipe-wrapper.js
 app/    Android-App
   MainActivity.kt   Tabs, Sync, Menü, Datei-Upload, Kamera/Mikrofon
@@ -173,6 +174,10 @@ js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
   Cookies.
 - `blob:`-Downloads (z. B. manche Anhänge in WhatsApp) werden noch nicht
   unterstützt.
+- Downloads landen ab Android 10 in „Download“, auf Android 8/9 im
+  App-Ordner `Android/data/io.github.ferdiumandroid/files/Download` (der
+  öffentliche Ordner bräuchte dort eine Speicherberechtigung). Öffnen über die
+  Download-Benachrichtigung.
 - Die App baut lokal und in GitHub Actions und ließ sich auf einem Handy
   installieren; ein Funktionstest der einzelnen Dienste steht noch aus
   (`TODO.md`, Prüfliste).

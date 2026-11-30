@@ -70,9 +70,10 @@ object ServiceJson {
                 customUrl = s("customUrl"),
                 isEnabled = o.bool("isEnabled", settings?.bool("isEnabled", true) ?: true),
                 isMuted = o.bool("isMuted", settings?.bool("isMuted", false) ?: false),
-                isNotificationEnabled = o.bool("isNotificationEnabled", true),
-                isBadgeEnabled = o.bool("isBadgeEnabled", true),
-                order = o.int("order", 0),
+                // Wie isEnabled/isMuted: Wert direkt im Objekt, sonst unter `settings`.
+                isNotificationEnabled = o.bool("isNotificationEnabled", settings?.bool("isNotificationEnabled", true) ?: true),
+                isBadgeEnabled = o.bool("isBadgeEnabled", settings?.bool("isBadgeEnabled", true) ?: true),
+                order = o.int("order", settings?.int("order", 0) ?: 0),
                 origin = ServiceOrigin.SERVER,
             )
         }

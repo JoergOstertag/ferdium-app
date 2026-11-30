@@ -73,6 +73,7 @@
     <string name="close">Schließen</string>
     <string name="no_app_for_link">Keine App zum Öffnen dieses Links gefunden</string>
     <string name="download_started">Download gestartet: %1$s</string>
+    <string name="download_failed">Download konnte nicht gestartet werden</string>
     <string name="download_unsupported">Dieser Download-Typ wird noch nicht unterstützt – bitte im Browser öffnen.</string>
     <string name="about_text">Version %1$s\n\nInoffizielle Android-Begleit-App zu Ferdium. Nutzt die Ferdium-Rezepte (MIT-Lizenz) und optional dein Ferdium-Konto.\n\nNicht mit dem Ferdium-Projekt verbunden.</string>
 

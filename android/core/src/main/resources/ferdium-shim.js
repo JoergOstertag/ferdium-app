@@ -26,10 +26,13 @@
 
   /* ---------- Hilfen ---------- */
 
-  // Wie ferdium-app safeParseInt: nicht-numerisch → 0, negativ → 0.
+  // Exakt wie ferdium-app src/jsUtils.ts safeParseInt: Number.parseInt(text, 10),
+  // NaN → 0, negativ → 0. Bewusst KEIN Entfernen von Nicht-Ziffern vorher:
+  // aus „2 von 10“ würde sonst 210 und aus „1.5“ 15 – die Rezepte sind auf das
+  // Desktop-Verhalten (führende Zahl, Rest ignoriert) geschrieben.
   function safeParseInt(text) {
     if (text === undefined || text === null) return 0;
-    var n = parseInt(String(text).replace(/[^\d-]/g, ''), 10);
+    var n = parseInt(String(text), 10);
     return isNaN(n) || n < 0 ? 0 : n;
   }
 
