@@ -230,6 +230,8 @@ Manifest, Build) und mit der Desktop-App verglichen (`src/jsUtils.ts`,
 - Verifikation in der Cloud-Sitzung (Linux, JDK 21): `node --test
   js-tests/shim.test.mjs` 12/12 grün; `scripts/test-core-offline.sh` mit
   Gradle 8.14.3 → 40/40 grün. NICHT lokal geprüft: Kompilieren des
-  App-Moduls (`./gradlew` scheitert hier, weil dl.google.com gesperrt ist;
-  siehe GitHub-Actions-Lauf des Branches), Gerätetest (TODO 25).
+  App-Moduls (`./gradlew` scheitert hier, weil dl.google.com gesperrt ist).
+  Das übernimmt GitHub Actions: Lauf „Android-Build“ 46398298982 auf
+  `claude/compassionate-dijkstra-wnw5j8` grün (JS-Tests, `:core:test`,
+  Debug- und Release-APK). Gerätetest offen (TODO 25).
 
