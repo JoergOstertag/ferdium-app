@@ -30,6 +30,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import io.github.ferdiumandroid.core.Badge
+import io.github.ferdiumandroid.core.Downloads
 import io.github.ferdiumandroid.core.LinkPolicy
 import io.github.ferdiumandroid.core.Profiles
 import io.github.ferdiumandroid.core.RecipeConfig
@@ -75,6 +76,14 @@ class ServiceHost(
     private val usesProfile = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
     private val documentStartSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
     private val shimJs = WebviewShim.shim(service, url)
+
+    /**
+     * Einmal-Tokens laufender blob:/data:-Downloads. Die Brücke ist für jede
+     * Seite (auch Werbe-iframes) erreichbar; gespeichert wird nur, was die App
+     * selbst per [startInPageDownload] angefordert hat. Thread-sicher, weil die
+     * Brücke auf einem WebView-Hintergrundthread läuft.
+     */
+    private val downloadNonces: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     init {
         // Profil MUSS vor jeder anderen Nutzung der WebView gesetzt werden.
@@ -298,8 +307,12 @@ class ServiceHost(
     }
 
     private fun startDownload(dlUrl: String, userAgent: String?, contentDisposition: String?, mimeType: String?) {
+        if (Downloads.needsInPageFetch(dlUrl)) {
+            startInPageDownload(dlUrl)
+            return
+        }
         if (!dlUrl.startsWith("http")) {
-            // blob:/data:-Downloads bräuchten eine JS-Brücke zum Auslesen (siehe TODO.md).
+            // Andere Schemata (ftp:, filesystem: …) kann weder DownloadManager noch fetch.
             Toast.makeText(app, R.string.download_unsupported, Toast.LENGTH_LONG).show()
             return
         }
@@ -329,6 +342,21 @@ class ServiceHost(
             Toast.makeText(app, R.string.download_failed, Toast.LENGTH_LONG).show()
         }
     }
+
+    /**
+     * blob:/data:-Download: existiert nur im Speicher der Seite, also dort per
+     * Skript auslesen; das Ergebnis kommt über [FerdiumJsBridge.saveDownload].
+     */
+    private fun startInPageDownload(dlUrl: String) {
+        if (downloadNonces.size >= MAX_PENDING_DOWNLOADS) downloadNonces.clear() // nie beantwortete verwerfen
+        val nonce = java.util.UUID.randomUUID().toString()
+        downloadNonces += nonce
+        webView.evaluateJavascript(Downloads.inPageFetchScript(dlUrl, nonce, WebviewShim.BRIDGE_NAME), null)
+        Toast.makeText(app, R.string.download_preparing, Toast.LENGTH_SHORT).show()
+    }
+
+    /** `true` genau einmal je von der App ausgegebenem Token (Brücken-Thread). */
+    internal fun consumeDownloadNonce(nonce: String): Boolean = downloadNonces.remove(nonce)
 
     /** Cookies + Web-Speicher dieses Dienstes löschen (Abmelden im Dienst). */
     fun clearStorage() {
@@ -363,6 +391,7 @@ class ServiceHost(
 
     companion object {
         private const val TAG = "ServiceHost"
+        private const val MAX_PENDING_DOWNLOADS = 20
 
         fun profileNameFor(serviceId: String) = Profiles.nameFor(serviceId)
 

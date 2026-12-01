@@ -73,7 +73,11 @@
     <string name="close">Schließen</string>
     <string name="no_app_for_link">Keine App zum Öffnen dieses Links gefunden</string>
     <string name="download_started">Download gestartet: %1$s</string>
-    <string name="download_failed">Download konnte nicht gestartet werden</string>
+    <string name="download_failed">Download konnte nicht gespeichert werden</string>
+    <string name="download_preparing">Download wird vorbereitet …</string>
+    <string name="download_saved">Gespeichert unter „Download“: %1$s</string>
+    <string name="download_saved_app">Gespeichert: %1$s – öffnen über die Download-Benachrichtigung</string>
+    <string name="download_too_large">Datei zu groß (über 25 MB) – bitte im Browser herunterladen.</string>
     <string name="download_unsupported">Dieser Download-Typ wird noch nicht unterstützt – bitte im Browser öffnen.</string>
     <string name="about_text">Version %1$s\n\nInoffizielle Android-Begleit-App zu Ferdium. Nutzt die Ferdium-Rezepte (MIT-Lizenz) und optional dein Ferdium-Konto.\n\nNicht mit dem Ferdium-Projekt verbunden.</string>
 

@@ -293,3 +293,44 @@ Prompt: "checke die fehler auf github"
   (ferdium/ferdium-app) und erwartet dessen `nightly`-Branch samt
   Veröffentlichungs-Secrets. Betrifft die Desktop-App auf `develop`, nicht
   `android/`; hier NICHT geändert (Entscheidung des Nutzers, siehe Antwort).
+
+## 2026-12-01 20:45 – blob:/data:-Downloads (TODO 5)
+Prompt: "weiter"
+
+- Bisher zeigten `blob:`- und `data:`-Downloads (z. B. Bilder, PDFs und
+  Sprachnachrichten in WhatsApp Web) nur „wird nicht unterstützt“: Diese URLs
+  existieren nur im Speicher der Seite, der DownloadManager kommt nicht heran.
+- Ablauf jetzt: `ServiceHost.startDownload` erkennt sie
+  (`Downloads.needsInPageFetch`) und führt in der Seite
+  `ferdium-download.js` aus: `fetch(url)` → `FileReader.readAsDataURL` →
+  `FerdiumNative.saveDownload(token, base64, mime, name, fehler)`.
+  `FerdiumJsBridge.saveDownload` dekodiert und schreibt auf einem eigenen
+  IO-Thread (`FerdiumApp.ioExecutor`), damit die Seite nicht wartet;
+  `DownloadSaver` speichert ab Android 10 per MediaStore in „Download“
+  (ohne Berechtigung, Datei erst nach dem Schreiben sichtbar), auf Android
+  8/9 im App-Ordner mit Eintrag beim DownloadManager (Benachrichtigung zum
+  Öffnen).
+- Sicherheit: Die Brücke ist für jede Seite und jedes iframe erreichbar
+  (TODO 10). Gespeichert wird deshalb nur mit einem Einmal-Token, das die
+  App beim Start des Downloads selbst vergibt (höchstens 20 offene). Dateinamen
+  der Seite werden gesäubert (`Downloads.sanitizeFileName`: nur letzter
+  Pfadteil, keine Sonder-/Steuerzeichen, keine führenden Punkte, Länge
+  begrenzt, Endung aus dem MIME-Typ ergänzt). Obergrenze 25 MB je Datei
+  (Base64 über die Brücke kostet ein Mehrfaches an Speicher); Länge wird vor
+  dem Dekodieren geprüft.
+- Dateiname: Die WebView meldet bei blob:-Downloads keinen Namen. Der Shim
+  merkt sich deshalb das `download`-Attribut angeklickter Links, auch bei
+  per Skript erzeugten Links, die nie ins DOM kommen
+  (`HTMLAnchorElement.prototype.click` umhüllt, Original läuft weiter).
+- Neue Texte: `download_preparing`, `download_saved`, `download_saved_app`,
+  `download_too_large`; `download_failed` lautet jetzt „konnte nicht
+  gespeichert werden“. R8: `core.Downloads` behalten (lädt eine Ressource).
+- README (Grenzen, Projektaufbau), TODO: Punkt 5 entfernt, neuer Prüfpunkt 27.
+- Tests: neu `DownloadsTest` (7 Kotlin-Tests: Dateinamen, Endungen,
+  Längenlimit, eindeutige Namen, Schema-Erkennung, sichere Einbettung im
+  Skript) → 54 gesamt; 3 neue Node-Tests (Namensmerken per Klick und per
+  `a.click()` ohne DOM, Skript mit nachgebautem `fetch`/`FileReader` inkl.
+  Fehlerfällen) → 15 gesamt.
+- Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
+  54/54 grün, `node --test js-tests/shim.test.mjs` 15/15 grün. App-Modul: siehe
+  GitHub-Actions-Lauf des Branches. Gerätetest offen (TODO 27).

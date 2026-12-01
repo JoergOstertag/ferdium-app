@@ -9,7 +9,6 @@ zu vergeben und ohne die übrigen Punkte umzunummerieren.
 2. Reihenfolge per Drag & Drop, lokale Dienste hochladen – nicht begonnen
 3. Arbeitsbereiche (Workspaces) vom Server – nicht begonnen
 4. Dark Mode an die Rezepte weitergeben – nicht begonnen
-5. `blob:`-Downloads – nicht begonnen
 6. WebViews nach Prozessneustart ohne Activity starten – nicht begonnen
 7. Dienste erst beim Öffnen laden – nicht begonnen
 8. App-Sperre (Biometrie) – nicht begonnen
@@ -31,6 +30,7 @@ Handy (echtes Gerät):
 20. Anmeldehinweise WhatsApp/Telegram sichtbar und zutreffend
 25. Korrekturen aus dem Logik-Check vom 2026-11-30 auf dem Gerät
 26. Rezept-Nachladen, Benachrichtigungsgruppen, abgelaufenes Token auf dem Gerät
+27. blob:-Downloads (WhatsApp-Anhänge, Sprachnachrichten) auf dem Gerät
 
 ## Funktionen
 
@@ -40,7 +40,6 @@ Handy (echtes Gerät):
 - [ ] 3. Arbeitsbereiche (Workspaces) vom Server übernehmen.
 - [ ] 4. Dark Mode: Systemeinstellung an `handleDarkMode` der Rezepte
       weitergeben bzw. algorithmisches Abdunkeln.
-- [ ] 5. `blob:`-Downloads über eine JS-Brücke (FileReader → Base64 → Datei).
 - [ ] 6. Nach Prozessneustart durch den Vordergrunddienst die WebViews ohne
       geöffnete Activity wieder starten.
 - [ ] 7. Pro Dienst „erst beim Öffnen laden“ (spart RAM bei vielen Diensten).
@@ -103,3 +102,10 @@ Handy (echtes Gerät):
       Menü → Ferdium-Konto zeigt den Login mit „Abmelden“, das die
       Server-Dienste entfernt; (c) Rezept mit `injectCSS` (z. B. Slack) läuft
       nach „Rezepte aktualisieren“ ohne Hänger.
+- [ ] 27. blob:-Downloads auf dem Gerät: in WhatsApp Web ein Bild, ein PDF
+      und eine Sprachnachricht herunterladen. Erwartet: Hinweis „Download
+      wird vorbereitet“, danach „Gespeichert …“ mit sinnvollem Dateinamen;
+      Datei im Dateimanager unter „Download“ (Android 10+) bzw. über die
+      Download-Benachrichtigung (Android 8/9). Datei über 25 MB → Hinweis
+      „zu groß“. Offen ist, ob WhatsApp den Namen per `<a download>` liefert;
+      sonst heißt die Datei `download.<endung>`.

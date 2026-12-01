@@ -22,6 +22,10 @@ class FerdiumApp : Application() {
 
     val transport = UrlConnectionTransport()
 
+    /** Für Plattenarbeit, die weder Main- noch Brücken-Thread blockieren darf (Downloads speichern). */
+    val ioExecutor: java.util.concurrent.ExecutorService =
+        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ferdium-io").apply { isDaemon = true } }
+
     /** Service-ID → laufende WebView samt Brücke. */
     val hosts = LinkedHashMap<String, ServiceHost>()
 
