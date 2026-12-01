@@ -273,3 +273,23 @@ Prompt: "weiter"
   → 47/47 grün, `node --test js-tests/shim.test.mjs` → 12/12 grün. App-Modul:
   GitHub-Actions-Lauf „Android-Build“ 46724522590 (Commit f636a7f) grün
   (JS-Tests, `:core:test`, Debug- und Release-APK). Gerätetest offen (TODO 26).
+
+## 2026-12-01 19:45 – GitHub-Fehler geprüft; Gradle-Cache im Android-Workflow
+Prompt: "checke die fehler auf github"
+
+- Lauf „Android-Build“ 46725110417 (Commit 1193ab0, nur Doku) fehlgeschlagen
+  im Schritt „Kotlin-Tests (core)“: Maven Central antwortete beim Laden von
+  `error_prone_annotations:2.3.1` mit **HTTP 429 Too Many Requests**. Kein
+  Code-Fehler. Ursache dahinter: `gradle/actions/setup-gradle@v4` stand auf
+  `cache-read-only: true` (Vorgabe außerhalb des Default-Branches `develop`,
+  im Log sichtbar), der Cache wurde also nie geschrieben und jeder Lauf lud
+  alle Abhängigkeiten neu.
+- Fix in `.github/workflows/android.yml`: `cache-read-only: false`; den in v4
+  nicht mehr bekannten Parameter `build-root-directory` (Warnung „Unexpected
+  input“) entfernt.
+- Läufe „Builds“ 46363036856 und 46662984510 (nächtlich, `develop`): Schritt
+  „Checkout … 'nightly' branch“ scheitert mit „A branch or tag with the name
+  'nightly' could not be found“. Der Workflow stammt aus dem Original
+  (ferdium/ferdium-app) und erwartet dessen `nightly`-Branch samt
+  Veröffentlichungs-Secrets. Betrifft die Desktop-App auf `develop`, nicht
+  `android/`; hier NICHT geändert (Entscheidung des Nutzers, siehe Antwort).
