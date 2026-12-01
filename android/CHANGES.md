@@ -377,5 +377,6 @@ Prompt: "Weiter"
   3 neue Node-Tests (darkmode.css ein/aus live, hell ohne CSS, Handler mit
   vollem Config-Objekt inkl. algorithmischem Schalter) → 18.
 - Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
-  59/59 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul: siehe
-  GitHub-Actions-Lauf. Gerätetest offen (TODO 28).
+  59/59 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul:
+  GitHub-Actions-Lauf 46757989641 (Commit 0f20f5f) grün, Debug- und
+  Release-APK gebaut. Gerätetest offen (TODO 28).
