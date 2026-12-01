@@ -270,6 +270,6 @@ Prompt: "weiter"
   Server-Tarball mit GitHub-Fallback, vollständiger Ordnertausch, Leser
   warten nicht auf einen hängenden Download). Gesamt 47 Kotlin-Tests.
 - Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
-  → 47/47 grün, `node --test js-tests/shim.test.mjs` → 12/12 grün. App-Modul
-  über GitHub Actions (siehe nächster Eintrag bzw. Lauf des Branches).
-  Gerätetest offen (TODO 26).
+  → 47/47 grün, `node --test js-tests/shim.test.mjs` → 12/12 grün. App-Modul:
+  GitHub-Actions-Lauf „Android-Build“ 46724522590 (Commit f636a7f) grün
+  (JS-Tests, `:core:test`, Debug- und Release-APK). Gerätetest offen (TODO 26).
