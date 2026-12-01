@@ -332,5 +332,8 @@ Prompt: "weiter"
   `a.click()` ohne DOM, Skript mit nachgebautem `fetch`/`FileReader` inkl.
   Fehlerfällen) → 15 gesamt.
 - Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
-  54/54 grün, `node --test js-tests/shim.test.mjs` 15/15 grün. App-Modul: siehe
-  GitHub-Actions-Lauf des Branches. Gerätetest offen (TODO 27).
+  54/54 grün, `node --test js-tests/shim.test.mjs` 15/15 grün. App-Modul:
+  GitHub-Actions-Lauf 46741347213 (Commit 60af46b) grün, Debug- und
+  Release-APK gebaut; der Gradle-Cache wurde dabei erstmals wiederverwendet
+  (alle Abhängigkeiten aus dem Cache, kein Maven-Central-Abruf).
+  Gerätetest offen (TODO 27).
