@@ -34,6 +34,9 @@ class RecipeRepository(
     /** Kurz, ohne Netz – auch auf dem Main-Thread erlaubt. */
     fun webviewJs(id: String): String? = store.webviewJs(id)
 
+    /** Liegt die Datei im installierten Rezept (z. B. `darkmode.css`)? Kurz, ohne Netz. */
+    fun hasFile(id: String, name: String): Boolean = store.hasFile(id, name)
+
     /** Liefert die Konfiguration; installiert das Rezept bei Bedarf. Blockiert! */
     @WorkerThread
     fun ensure(id: String): RecipeConfig = store.ensure(id)

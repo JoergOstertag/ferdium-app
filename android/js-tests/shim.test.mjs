@@ -27,10 +27,11 @@ function buildDownloadScript(url, nonce, max = 25 * 1024 * 1024) {
 // Ersetzungen per Funktion: Ein String als Ersatz würde `$&`, `$'` usw. als
 // Muster deuten und Rezeptcode/Namen mit `$` verfälschen. Reihenfolge wie in
 // WebviewShim.kt: Settings (Nutzerdaten) zuletzt.
-function buildShim(settings = { id: 's1', name: 'Test' }, dark = false) {
+// Der Dark Mode steckt nicht mehr im Skript, sondern kommt über die Brücke
+// (isDarkMode) – siehe createPage({ dark }).
+function buildShim(settings = { id: 's1', name: 'Test' }) {
   return shimTemplate
     .replace('__BRIDGE__', () => JSON.stringify('FerdiumNative'))
-    .replace('__DARK__', () => String(dark))
     .replace('__SETTINGS__', () => JSON.stringify(settings));
 }
 
@@ -40,8 +41,8 @@ function wrap(code) {
 }
 
 /** Simulierte Seite mit aufzeichnender nativer Brücke. */
-function createPage(recipeFiles = {}) {
-  const calls = { badge: [], title: [], notify: [], css: [], evalFiles: [], external: [], cleared: 0, saved: [] };
+function createPage(recipeFiles = {}, { dark = false } = {}) {
+  const calls = { badge: [], title: [], notify: [], css: [], evalFiles: [], external: [], cleared: 0, saved: [], algorithmic: [] };
   const docListeners = {};
   const intervals = [];
   const sheets = [];
@@ -74,6 +75,8 @@ function createPage(recipeFiles = {}) {
     openExternal: u => calls.external.push(u),
     clearStorage: () => { calls.cleared++; },
     saveDownload: (nonce, data, type, name, err) => calls.saved.push({ nonce, data, type, name, err }),
+    isDarkMode: () => dark,
+    setAlgorithmicDarkening: on => calls.algorithmic.push(on),
   };
   // Minimaler Link: nur was der Shim braucht (href, download-Attribut, click()).
   class HTMLAnchorElement {
@@ -234,6 +237,47 @@ test('Download-Skript meldet Fehler: zu groß, nicht lesbar, nicht abrufbar', as
   await new Promise(r => setImmediate(r));
   const errs = Object.fromEntries(p.calls.saved.map(s => [s.nonce, s.err]));
   assert.deepEqual(errs, { a: 'too_large', b: 'read_error', c: 'fetch_error' });
+});
+
+test('Dark Mode: darkmode.css ohne Handler, live umschaltbar', () => {
+  const p = createPage({ 'darkmode.css': 'body{background:#000}' }, { dark: true });
+  p.run(buildShim());
+  p.run(wrap('module.exports = Ferdium => {};'));
+  assert.deepEqual(p.run('document.adoptedStyleSheets.map(s => s.css)'), ['body{background:#000}']);
+  p.run('window.__ferdiumSetDark(false)');
+  assert.deepEqual(p.run('document.adoptedStyleSheets.length'), 0, 'darkmode.css muss wieder entfernt werden');
+  p.run('window.__ferdiumSetDark(true)');
+  assert.equal(p.run('document.adoptedStyleSheets.length'), 1);
+});
+
+test('Dark Mode hell: keine darkmode.css', () => {
+  const p = createPage({ 'darkmode.css': 'body{background:#000}' }, { dark: false });
+  p.run(buildShim());
+  p.run(wrap('module.exports = Ferdium => {};'));
+  assert.equal(p.run('document.adoptedStyleSheets.length'), 0);
+  assert.deepEqual(p.calls.css, []);
+});
+
+test('Dark Mode: Rezept-Handler bekommt das volle Config-Objekt wie am Desktop', () => {
+  // Vorher: handler(true, {}) → config.injectDarkModeStyle war undefined (TypeError).
+  const p = createPage({ 'darkmode.css': 'x{}' }, { dark: true });
+  p.run(buildShim());
+  const origError = console.error; const errors = []; console.error = (...a) => errors.push(a);
+  try {
+    p.run(wrap(`module.exports = Ferdium => {
+      Ferdium.handleDarkMode((on, config) => {
+        window.__calls = (window.__calls || []).concat([on]);
+        if (on) { config.injectDarkModeStyle(); config.enableDarkMode(); }
+        else { config.removeDarkModeStyle(); config.disableDarkMode(); }
+        window.__injected = config.isDarkModeStyleInjected();
+      });
+    };`));
+    p.run('window.__ferdiumSetDark(false)');
+  } finally { console.error = origError; }
+  assert.deepEqual(errors, []);
+  assert.deepEqual(JSON.parse(p.run('JSON.stringify(window.__calls)')), [true, false]);
+  assert.equal(p.run('window.__injected'), false);
+  assert.deepEqual(p.calls.algorithmic, [true, false]);
 });
 
 // Echte Rezepte: müssen ohne Exception initialisieren und einen Loop registrieren.

@@ -40,6 +40,14 @@ class RecipeStore(
     /** Laufende Nachlade-Aufträge, damit dieselbe Datei nicht mehrfach geladen wird. */
     private val pendingFetches = HashSet<String>()
 
+    /**
+     * Dateien, die es an der Quelle nicht gibt (HTTP 404), für die Laufzeit des
+     * Prozesses. Sonst fragte z. B. jedes Rezept ohne `darkmode.css` bei jedem
+     * Seitenaufruf erneut bei GitHub an. Netzfehler landen NICHT hier (erneut
+     * versuchen). Ein Neu-Installieren des Rezepts leert die Einträge.
+     */
+    private val knownMissing = HashSet<String>()
+
     private fun dir(id: String): File {
         require(FerdiumApi.RECIPE_ID.matches(id)) { "Ungültige Rezept-ID: $id" }
         return File(root, id)
@@ -53,6 +61,12 @@ class RecipeStore(
     /** `webview.js` des installierten Rezepts oder `null`. Kurz, kein Netz. */
     fun webviewJs(id: String): String? = synchronized(lock) {
         runCatching { File(dir(id), "webview.js").takeIf { it.isFile }?.readText() }.getOrNull()
+    }
+
+    /** Liegt [name] im installierten Rezept? Kurz, kein Netz. */
+    fun hasFile(id: String, name: String): Boolean {
+        val clean = TarGz.sanitize(name) ?: return false
+        return synchronized(lock) { File(dir(id), clean).isFile }
     }
 
     /** Liefert die Konfiguration; installiert das Rezept bei Bedarf. Blockiert (Netz)! */
@@ -69,7 +83,10 @@ class RecipeStore(
     fun install(id: String) {
         dir(id) // ID prüfen, bevor irgendetwas geladen wird
         val files = downloadFromServer(id) ?: downloadFromGitHub(id)
-        synchronized(lock) { writeAll(id, files) }
+        synchronized(lock) {
+            writeAll(id, files)
+            knownMissing.removeAll { it.startsWith("$id/") } // neue Version, neue Chance
+        }
     }
 
     /**
@@ -86,6 +103,7 @@ class RecipeStore(
             if (f.isFile) return runCatching { f.readText() }.getOrNull()
             // Nur nachladen, wenn das Rezept überhaupt installiert ist.
             if (!File(d, "package.json").isFile) return null
+            if ("$id/$clean" in knownMissing) return null
             if (!pendingFetches.add("$id/$clean")) return null
         }
         background.execute { fetchMissing(id, clean) }
@@ -95,7 +113,12 @@ class RecipeStore(
     /** Hintergrund-Teil von [readText]: Datei holen und (gesperrt) ablegen. */
     private fun fetchMissing(id: String, clean: String) {
         try {
-            val text = get(recipeBaseUrl().trimEnd('/') + "/recipes/$id/$clean") ?: return
+            val res = fetch(recipeBaseUrl().trimEnd('/') + "/recipes/$id/$clean")
+            if (res?.code == 404) {
+                synchronized(lock) { knownMissing += "$id/$clean" }
+                return
+            }
+            val text = res?.takeIf { it.ok }?.text() ?: return // Netzfehler: später erneut
             synchronized(lock) {
                 val d = dir(id)
                 // Rezept inzwischen entfernt/ersetzt und Datei schon da? Dann nichts tun.
@@ -131,6 +154,8 @@ class RecipeStore(
             // Von webview.js nachgeladene Dateien gleich mitnehmen (siehe readText).
             RecipeFiles.referencedAssets(js).forEach { f -> get("$base/$f")?.let { files[f] = it.toByteArray() } }
         }
+        // darkmode.css nennt webview.js nicht; der Desktop lädt sie selbst (siehe DarkMode).
+        get("$base/${DarkMode.CSS_FILE}")?.let { files[DarkMode.CSS_FILE] = it.toByteArray() }
         return files
     }
 
@@ -146,8 +171,8 @@ class RecipeStore(
         if (!tmp.renameTo(target)) throw IOException("Rezept $id konnte nicht gespeichert werden")
     }
 
-    private fun get(url: String): String? = runCatching {
-        val res = transport.execute(HttpRequest("GET", url))
-        if (res.ok) res.text() else null
-    }.getOrNull()
+    private fun get(url: String): String? = fetch(url)?.takeIf { it.ok }?.text()
+
+    /** Antwort oder `null` bei Netzfehler (Ausnahme im Transport). */
+    private fun fetch(url: String): HttpResponse? = runCatching { transport.execute(HttpRequest("GET", url)) }.getOrNull()
 }

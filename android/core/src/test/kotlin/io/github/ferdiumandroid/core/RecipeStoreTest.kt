@@ -2,6 +2,7 @@ package io.github.ferdiumandroid.core
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -84,14 +85,39 @@ class RecipeStoreTest {
     }
 
     @Test
-    fun failedBackgroundFetchCanBeRetried() {
+    fun missingFileIsNotRequestedAgainButNetworkErrorsAre() {
         publishOnGitHub("wa", "x")
-        val s = store()
+        var offline = false
+        val flaky = HttpTransport { req -> if (offline) throw java.io.IOException("offline") else transport.execute(req) }
+        val s = store(t = flaky)
         s.ensure("wa")
+        // 404: gibt es nicht → bis zum nächsten Installieren nicht erneut fragen.
         assertNull(s.readText("wa", "gibtsnicht.css"))
-        queued.removeAt(0).run() // 404
+        queued.removeAt(0).run()
         assertNull(s.readText("wa", "gibtsnicht.css"))
-        assertEquals("nach Fehlschlag darf erneut versucht werden", 1, queued.size)
+        assertTrue("nach 404 kein neuer Auftrag", queued.isEmpty())
+        // Netzfehler: beim nächsten Mal erneut versuchen.
+        offline = true
+        assertNull(s.readText("wa", "netz.css"))
+        queued.removeAt(0).run()
+        assertNull(s.readText("wa", "netz.css"))
+        assertEquals("nach Netzfehler neuer Versuch", 1, queued.size)
+        // Neu installieren leert die 404-Liste.
+        offline = false
+        s.install("wa")
+        queued.clear()
+        assertNull(s.readText("wa", "gibtsnicht.css"))
+        assertEquals(1, queued.size)
+    }
+
+    @Test
+    fun gitHubInstallTakesDarkModeCssAlong() {
+        publishOnGitHub("tg", "module.exports = F => {};", mapOf("darkmode.css" to "body{background:#000}"))
+        val s = store()
+        s.ensure("tg")
+        assertTrue(s.hasFile("tg", "darkmode.css"))
+        assertFalse(s.hasFile("tg", "nicht/da.css"))
+        assertEquals("body{background:#000}", s.readText("tg", "darkmode.css"))
     }
 
     @Test

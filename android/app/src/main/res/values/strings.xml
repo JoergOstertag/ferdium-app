@@ -47,6 +47,8 @@
     <string name="hint_custom_url">Adresse (z. B. https://chat.firma.de)</string>
     <string name="desktop_mode">Desktop-Ansicht (empfohlen)</string>
     <string name="mobile_mode">Mobile Ansicht</string>
+    <string name="dark_mode_off">Dunkles Design für diesen Dienst aus</string>
+    <string name="dark_mode_on">Dunkles Design für diesen Dienst an (folgt dem System)</string>
     <string name="add">Hinzufügen</string>
     <string name="next">Weiter</string>
     <string name="error_no_url">%1$s: Keine gültige Adresse – Team-ID bzw. URL prüfen</string>

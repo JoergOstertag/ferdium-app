@@ -101,8 +101,13 @@ eine Veröffentlichung (z. B. F-Droid/Play) in `app/build.gradle.kts` eine eigen
 ## Bedienung
 - **+** oben rechts: Dienst hinzufügen (Liste mit Suche, oder beliebige Rezept-ID)
 - **Tab antippen:** Dienst anzeigen. **Lange drücken:** Optionen (neu laden,
-  umbenennen, stumm, Benachrichtigungen, Desktop/Mobil-Ansicht, Daten löschen,
-  entfernen/ausblenden)
+  umbenennen, stumm, Benachrichtigungen, dunkles Design, Desktop/Mobil-Ansicht,
+  Daten löschen, entfernen/ausblenden)
+- **Dunkles Design:** folgt dem Nachtmodus des Systems, Umschalten ohne
+  Neuladen. Wie am Desktop zuerst das Design des Rezepts (`handleDarkMode`
+  bzw. `darkmode.css`), sonst algorithmisches Abdunkeln der WebView (Ersatz
+  für Dark Reader; braucht eine aktuelle System-WebView). Je Dienst
+  abschaltbar.
 - **Zurück-Taste:** zurück im Dienst; auf der Startseite geht die App in den
   Hintergrund, die Dienste laufen weiter.
 - **Menü → Im Hintergrund aktiv halten:** startet einen Vordergrunddienst, damit
@@ -142,6 +147,7 @@ core/   Reines Kotlin (JVM), ohne Android testbar
   Badges.kt, LinkPolicy.kt (externe Links, erlaubte Schemata, Desktop-User-Agent)
   LoginHints.kt     Anmeldehinweis je Dienst (WhatsApp, Telegram, Google)
   Profiles.kt       Profilnamen je Dienst, Aufräumen verwaister Profile
+  DarkMode.kt       Dark-Mode-Strategie (Rezept-Handler, darkmode.css, algorithmisch)
   Downloads.kt + resources/ferdium-download.js
                     blob:/data:-Downloads: Skript, Dateinamen, Größenlimit
   RecipeStore.kt    Rezept-Download (Server-Tarball, sonst GitHub), Cache,
@@ -168,7 +174,12 @@ js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
    meldet Zähler über `FerdiumNative.setBadge` nur bei Änderung.
 4. `injectCSS` nutzt konstruierbare Stylesheets, `injectJSUnsafe` läuft über
    `evaluateJavascript` – beides funktioniert auch bei strenger CSP.
-5. Die Brücke liest Rezeptdateien nur von der Platte. Fehlt eine (älterer
+5. Dark Mode: Der Shim fragt beim Start `FerdiumNative.isDarkMode()` ab und
+   ruft nach dem Rezeptstart den `handleDarkMode`-Handler mit demselben
+   Config-Objekt wie der Desktop auf (`injectDarkModeStyle`,
+   `removeDarkModeStyle`, `isDarkModeStyleInjected`, `enable`/`disableDarkMode`),
+   sonst bindet er `darkmode.css` ein. Umschalten: `__ferdiumSetDark(an)`.
+6. Die Brücke liest Rezeptdateien nur von der Platte. Fehlt eine (älterer
    Cache), wird sie im Hintergrund nachgeladen und wirkt ab dem nächsten
    Laden der Seite – die Seite wartet nie auf das Netz.
 

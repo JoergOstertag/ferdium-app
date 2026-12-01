@@ -210,6 +210,9 @@ object Dialogs {
         entries += a.getString(if (s.notificationsOnDevice) R.string.notifications_off else R.string.notifications_on) to {
             a.updateService(s.copy(notificationsOnDevice = !s.notificationsOnDevice))
         }
+        entries += a.getString(if (s.darkModeOnDevice) R.string.dark_mode_off else R.string.dark_mode_on) to {
+            a.updateService(s.copy(darkModeOnDevice = !s.darkModeOnDevice))
+        }
         entries += a.getString(if (s.useDesktopUserAgent) R.string.mobile_mode else R.string.desktop_mode) to {
             a.updateService(s.copy(useDesktopUserAgent = !s.useDesktopUserAgent))
         }

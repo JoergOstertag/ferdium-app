@@ -12,6 +12,8 @@
     ;
     var __fn = module.exports && (typeof module.exports === 'function' ? module.exports : module.exports.default);
     if (typeof __fn === 'function') __fn(window.Ferdium, window.__ferdiumSettings);
+    // Erst jetzt ist ein handleDarkMode-Handler registriert → Dark Mode anwenden.
+    if (typeof window.__ferdiumApplyDarkMode === 'function') window.__ferdiumApplyDarkMode();
   } catch (e) {
     console.error('[Ferdium] Rezeptfehler', e);
   }
