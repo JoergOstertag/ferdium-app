@@ -20,10 +20,6 @@ zu vergeben und ohne die übrigen Punkte umzunummerieren.
 13. Release-Keystore + F-Droid-Metadaten – nicht begonnen
 14. Lint-Fehler `RestrictedApi` in `ServiceHost.kt:122` – Wirkung unbestätigt
 15. Google-Anmeldung, falls in der WebView blockiert – wartet auf Prüfpunkt 19
-21. Rezeptdateien nicht synchron im JS-Brücken-Thread nachladen – nicht begonnen
-22. Benachrichtigungsgruppe ohne Zusammenfassung – nicht begonnen
-23. Abgelaufenes Token: Meldung bei jedem Start – nicht begonnen
-24. Rezept-Ordner während „Rezepte aktualisieren“ ohne Sperre gelesen – nicht begonnen
 
 ## PRÜFLISTE – Übersicht
 
@@ -34,6 +30,7 @@ Handy (echtes Gerät):
 19. Google-Anmeldung (Gmail, Kalender) in der WebView
 20. Anmeldehinweise WhatsApp/Telegram sichtbar und zutreffend
 25. Korrekturen aus dem Logik-Check vom 2026-11-30 auf dem Gerät
+26. Rezept-Nachladen, Benachrichtigungsgruppen, abgelaufenes Token auf dem Gerät
 
 ## Funktionen
 
@@ -72,23 +69,6 @@ Handy (echtes Gerät):
       die Sitzung lässt sich also nicht einfach übernehmen. Wartet auf das
       Ergebnis von 19; vorher keine Arbeit.
 
-- [ ] 21. `FerdiumJsBridge.readRecipeFile` lädt eine fehlende CSS/JS-Datei
-      synchron von GitHub. Der Aufruf blockiert den JS-Thread der Seite
-      (bis 45 s bei Timeout: 15 s Verbindung + 30 s Lesen). Ansatz: beim
-      Installieren alle Dateien des Rezepts mitnehmen (Server-Tarball tut das
-      schon) und im Brücken-Aufruf nie ins Netz gehen; hängt mit 10 zusammen.
-- [ ] 22. `Notifications.showMessage` setzt `setGroup("svc-…")`, legt aber
-      keine Zusammenfassungs-Benachrichtigung an; die Gruppe bündelt dadurch
-      nicht. Entweder Summary je Dienst ergänzen oder `setGroup` entfernen.
-- [ ] 23. Liefert der Server beim stillen Sync 401, kommt bei jedem App-Start
-      „Anmeldung abgelaufen“, das Token bleibt gespeichert. Ansatz: Token
-      löschen und Server-Dienste behalten, bis neu angemeldet.
-- [ ] 24. `RecipeRepository.install` tauscht den Rezeptordner (löschen +
-      umbenennen), während `readText`/`webviewJs` ohne Sperre lesen. Fällt ein
-      Seiten-Neuladen genau in dieses Fenster, fehlt das Rezept für diesen
-      Ladevorgang. Ansatz: Lesezugriffe über dieselbe Sperre oder
-      Versionsordner mit atomarem Zeiger.
-
 ## PRÜFLISTE
 
 ### Handy (echtes Gerät)
@@ -115,3 +95,11 @@ Handy (echtes Gerät):
       bleibt in der App; (c) Dienst entfernen, App beenden (Wischen aus der
       Übersicht), neu starten → erneut hinzufügen verlangt neue Anmeldung
       (altes Profil gelöscht); (d) Badges einiger Dienste stimmen weiterhin.
+- [ ] 26. Änderungen vom 2026-12-01 auf dem Gerät prüfen:
+      (a) zwei Nachrichten desselben Dienstes erscheinen gebündelt unter dem
+      Dienstnamen, es klingelt nur einmal je Nachricht; (b) Token am Server
+      ungültig machen (am Desktop abmelden bzw. Passwort ändern), App neu
+      starten → einmal „Anmeldung abgelaufen“, beim nächsten Start nicht mehr;
+      Menü → Ferdium-Konto zeigt den Login mit „Abmelden“, das die
+      Server-Dienste entfernt; (c) Rezept mit `injectCSS` (z. B. Slack) läuft
+      nach „Rezepte aktualisieren“ ohne Hänger.

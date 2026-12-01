@@ -235,3 +235,41 @@ Manifest, Build) und mit der Desktop-App verglichen (`src/jsUtils.ts`,
   `claude/compassionate-dijkstra-wnw5j8` grün (JS-Tests, `:core:test`,
   Debug- und Release-APK). Gerätetest offen (TODO 25).
 
+
+## 2026-12-01 19:16 – Offene Punkte aus dem Logik-Check erledigt (TODO 21–24)
+Prompt: "weiter"
+
+- **TODO 21, Seite wartete auf das Netz:** `FerdiumJsBridge.readRecipeFile`
+  lud eine fehlende Rezeptdatei synchron von GitHub und blockierte dabei den
+  JS-Thread der Seite (bis 45 s). Jetzt liest die Brücke nur von der Platte;
+  fehlt die Datei, kommt sofort „leer“ und sie wird über einen
+  Hintergrund-Thread nachgeladen (je Datei höchstens ein Auftrag, nach
+  Fehlschlag erneut). Normalfall unverändert: Beim Installieren werden alle
+  von `webview.js` genannten Dateien mitgeladen bzw. stecken im Server-Tarball.
+- **TODO 24, Rezeptordner ohne Sperre:** Lesen und Ordnertausch laufen jetzt
+  unter derselben Sperre; der Download selbst außerhalb, damit der Main-Thread
+  (`config()` in `reloadServices`) nie auf das Netz wartet. Vorher war
+  `install` zwar `@Synchronized`, hielt die Sperre aber während des Downloads,
+  und die Leser nahmen sie gar nicht.
+- Dafür die Rezeptlogik aus `app/RecipeRepository.kt` als
+  `core/RecipeStore.kt` ins core-Modul verschoben (ohne Android testbar);
+  `RecipeRepository` ist nur noch die Android-Hülle (Speicherort,
+  Einstellungen, Executor).
+- **TODO 22, Benachrichtigungen bündelten nicht:** `setGroup` ohne
+  Zusammenfassung wirkt nicht. Neu je Dienst eine Zusammenfassung
+  (`setGroupSummary`, feste ID, `GROUP_ALERT_CHILDREN` → kein doppelter Ton).
+- **TODO 23, „Anmeldung abgelaufen“ bei jedem Start:** Bei 401 verwirft der
+  Sync das Token (nur wenn es noch das angefragte ist). Server-Dienste
+  bleiben stehen; der Login-Dialog bietet „Abmelden“, solange Server-Dienste
+  vorhanden sind, damit man sie auch ohne neue Anmeldung entfernen kann.
+- README: Projektaufbau (`RecipeStore.kt`), Ablauf Rezept Schritt 5,
+  Verhalten bei abgelaufener Anmeldung. TODO: 21–24 entfernt (Nummern
+  bleiben vergeben), neuer Prüfpunkt 26 für das Gerät.
+- Tests: neu `RecipeStoreTest` mit 7 Tests (GitHub-Installation inkl. Assets,
+  Nachladen ohne Netz im Lesepfad, Wiederholung nach Fehlschlag, Pfad-Schutz,
+  Server-Tarball mit GitHub-Fallback, vollständiger Ordnertausch, Leser
+  warten nicht auf einen hängenden Download). Gesamt 47 Kotlin-Tests.
+- Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
+  → 47/47 grün, `node --test js-tests/shim.test.mjs` → 12/12 grün. App-Modul
+  über GitHub Actions (siehe nächster Eintrag bzw. Lauf des Branches).
+  Gerätetest offen (TODO 26).

@@ -38,7 +38,11 @@ class FerdiumJsBridge(private val host: ServiceHost) {
         main.post { host.onNotification(t, b, g) }
     }
 
-    /** Synchron: Inhalt einer Rezeptdatei (CSS) oder Leerstring. */
+    /**
+     * Synchron: Inhalt einer Rezeptdatei (CSS) oder Leerstring. Geht nie ins Netz
+     * (blockiert sonst den JS-Thread der Seite); fehlt die Datei, lädt
+     * [RecipeRepository] sie im Hintergrund für das nächste Laden nach.
+     */
     @JavascriptInterface
     fun readRecipeFile(path: String?): String =
         runCatching { host.app.recipes.readText(host.recipe.id, path.orEmpty()) }.getOrNull().orEmpty()
