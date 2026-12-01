@@ -337,3 +337,45 @@ Prompt: "weiter"
   Release-APK gebaut; der Gradle-Cache wurde dabei erstmals wiederverwendet
   (alle Abhängigkeiten aus dem Cache, kein Maven-Central-Abruf).
   Gerätetest offen (TODO 27).
+
+## 2026-12-01 22:16 – Dark Mode (TODO 4)
+Prompt: "Weiter"
+
+- **Fehler behoben:** `Ferdium.handleDarkMode` rief den Handler des Rezepts
+  mit einem leeren Objekt auf (`handler(true, {})`). Rezepte, die wie am
+  Desktop `config.injectDarkModeStyle()` aufrufen, brachen mit `TypeError` ab.
+  Außerdem wurde `darkmode.css` nie genutzt, und der Wert war beim Anlegen der
+  WebView fest ins Skript geschrieben (nie gesetzt: immer hell).
+- Umsetzung wie ferdium-app `src/webview/recipe.ts`: (1) Handler des Rezepts
+  mit vollem Config-Objekt (`injectDarkModeStyle`, `removeDarkModeStyle`,
+  `isDarkModeStyleInjected`, `enableDarkMode`/`disableDarkMode`), aufgerufen
+  nach dem Rezeptstart (Wrapper) und beim Umschalten; (2) sonst
+  `darkmode.css` des Rezepts; (3) sonst statt Dark Reader das algorithmische
+  Abdunkeln der WebView (`WebSettingsCompat.setAlgorithmicDarkeningAllowed`),
+  nur wenn das Rezept nichts Eigenes hat (`core/DarkMode.kt`), damit nichts
+  doppelt abgedunkelt wird. `enable`/`disableDarkMode` eines Handlers steuern
+  ebenfalls das algorithmische Abdunkeln (Brücke `setAlgorithmicDarkening`).
+- Der Shim fragt den Modus beim Start über die Brücke ab (`isDarkMode`,
+  Platzhalter `__DARK__` entfällt); `ServiceHost.refreshDarkMode` schaltet live
+  per `__ferdiumSetDark` um. Quelle: System-Nachtmodus
+  (`FerdiumApp.isSystemNightMode`) und neuer Geräte-Schalter je Dienst
+  `ServiceConfig.darkModeOnDevice` (Standard an, übersteht den Server-Sync,
+  Langdruck-Menü „Dunkles Design für diesen Dienst aus/an“).
+- Manifest: `uiMode` aus `configChanges` entfernt. Beim Wechsel des
+  Nachtmodus baut Android die Activity neu auf (Toolbar/Dialoge wechseln mit);
+  die WebViews überleben das und schalten ohne Neuladen um.
+- `RecipeStore`: lädt beim GitHub-Download `darkmode.css` mit (webview.js nennt
+  sie nicht); `hasFile`. Neu: Dateien, die es an der Quelle nicht gibt (404),
+  werden pro Prozess gemerkt und nicht bei jedem Seitenaufruf erneut
+  angefragt; Netzfehler werden weiter wiederholt, Neu-Installieren leert die
+  Liste. (Ohne das hätte jedes Rezept ohne darkmode.css bei jedem Laden bei
+  GitHub angefragt.)
+- README (Bedienung, Rezept-Ablauf Schritt 5, Projektaufbau), TODO: Punkt 4
+  entfernt, neuer Prüfpunkt 28.
+- Tests: neu `DarkModeTest` (4), `RecipeStoreTest` angepasst/erweitert (404
+  vs. Netzfehler, darkmode.css bei GitHub-Installation) → 59 Kotlin-Tests;
+  3 neue Node-Tests (darkmode.css ein/aus live, hell ohne CSS, Handler mit
+  vollem Config-Objekt inkl. algorithmischem Schalter) → 18.
+- Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
+  59/59 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul: siehe
+  GitHub-Actions-Lauf. Gerätetest offen (TODO 28).

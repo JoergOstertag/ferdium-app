@@ -8,7 +8,6 @@ zu vergeben und ohne die übrigen Punkte umzunummerieren.
 1. Dienst-Icons in den Tabs – nicht begonnen
 2. Reihenfolge per Drag & Drop, lokale Dienste hochladen – nicht begonnen
 3. Arbeitsbereiche (Workspaces) vom Server – nicht begonnen
-4. Dark Mode an die Rezepte weitergeben – nicht begonnen
 6. WebViews nach Prozessneustart ohne Activity starten – nicht begonnen
 7. Dienste erst beim Öffnen laden – nicht begonnen
 8. App-Sperre (Biometrie) – nicht begonnen
@@ -31,6 +30,7 @@ Handy (echtes Gerät):
 25. Korrekturen aus dem Logik-Check vom 2026-11-30 auf dem Gerät
 26. Rezept-Nachladen, Benachrichtigungsgruppen, abgelaufenes Token auf dem Gerät
 27. blob:-Downloads (WhatsApp-Anhänge, Sprachnachrichten) auf dem Gerät
+28. Dark Mode: Umschalten, Rezept-Design, algorithmisches Abdunkeln
 
 ## Funktionen
 
@@ -38,8 +38,6 @@ Handy (echtes Gerät):
 - [ ] 2. Reihenfolge per Drag & Drop; lokale Dienste optional zum Server
       hochladen (`POST /v1/service`).
 - [ ] 3. Arbeitsbereiche (Workspaces) vom Server übernehmen.
-- [ ] 4. Dark Mode: Systemeinstellung an `handleDarkMode` der Rezepte
-      weitergeben bzw. algorithmisches Abdunkeln.
 - [ ] 6. Nach Prozessneustart durch den Vordergrunddienst die WebViews ohne
       geöffnete Activity wieder starten.
 - [ ] 7. Pro Dienst „erst beim Öffnen laden“ (spart RAM bei vielen Diensten).
@@ -109,3 +107,13 @@ Handy (echtes Gerät):
       Download-Benachrichtigung (Android 8/9). Datei über 25 MB → Hinweis
       „zu groß“. Offen ist, ob WhatsApp den Namen per `<a download>` liefert;
       sonst heißt die Datei `download.<endung>`.
+- [ ] 28. Dark Mode auf dem Gerät: (a) System auf dunkel stellen, während die
+      App läuft → Toolbar wird dunkel, Dienste schalten um, ohne neu zu laden
+      (Login bleibt, Chat-Position bleibt); (b) Dienst mit eigenem
+      Dark-Mode-Rezept (Handler oder `darkmode.css`, z. B. Telegram, Discord,
+      Slack) sieht aus wie am Desktop und wird nicht doppelt abgedunkelt;
+      (c) Dienst ohne Rezept-Design wird algorithmisch abgedunkelt (nur mit
+      aktueller System-WebView / Android 13+); (d) Langdruck → „Dunkles Design
+      für diesen Dienst aus“ wirkt sofort; (e) offen: ob die WebView nach dem
+      Neuaufbau der Activity `prefers-color-scheme` mitwechselt, oder erst
+      nach Neuladen.

@@ -27,11 +27,15 @@
         android:theme="@style/Theme.FerdiumAndroid"
         tools:targetApi="35">
 
+        <!-- Ohne uiMode in configChanges baut Android die Activity beim Wechsel des
+             Nachtmodus neu auf: Toolbar und Dialoge wechseln mit. Die WebViews
+             überleben das (Application-Kontext) und schalten per
+             ServiceHost.refreshDarkMode um, ohne neu zu laden. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

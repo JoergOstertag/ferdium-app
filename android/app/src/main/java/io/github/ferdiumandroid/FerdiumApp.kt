@@ -47,6 +47,15 @@ class FerdiumApp : Application() {
         if (settings.keepAlive) KeepAliveService.start(this)
     }
 
+    /**
+     * Ist das System im Nachtmodus? Bewusst über die System-Ressourcen: Die der
+     * Application werden beim Umschalten nicht in jedem Fall vor dem Neuaufbau
+     * der Activity aktualisiert, die App selbst legt keinen eigenen Modus fest.
+     */
+    fun isSystemNightMode(): Boolean =
+        (android.content.res.Resources.getSystem().configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
     /** Von [ServiceHost] aufgerufen, wenn ein Rezept einen neuen Zähler meldet. */
     fun updateBadge(serviceId: String, badge: Badge) {
         if (badges[serviceId] == badge) return

@@ -21,7 +21,6 @@
   if (!B) { console.warn('[Ferdium] native Brücke fehlt'); return; }
 
   var SETTINGS = __SETTINGS__;
-  var DARK = __DARK__;
   var DIRNAME = 'recipe:';
 
   /* ---------- Hilfen ---------- */
@@ -70,20 +69,32 @@
 
   /* ---------- CSS-Injektion ---------- */
 
+  // Gibt ein Handle zurück, mit dem removeCss() das Stylesheet wieder entfernt
+  // (gebraucht für darkmode.css beim Umschalten).
   function addCss(css) {
-    if (!css) return;
+    if (!css) return null;
     // Bevorzugt konstruierbare Stylesheets: funktionieren auch bei strenger CSP.
     try {
       if (window.CSSStyleSheet && document.adoptedStyleSheets !== undefined) {
         var sheet = new CSSStyleSheet();
         sheet.replaceSync(css);
         document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);
-        return;
+        return { sheet: sheet };
       }
     } catch (e) { /* Fallback unten */ }
     var style = document.createElement('style');
     style.textContent = css;
     (document.head || document.documentElement).appendChild(style);
+    return { style: style };
+  }
+
+  function removeCss(handle) {
+    if (!handle) return;
+    if (handle.sheet) {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(function (s) { return s !== handle.sheet; });
+    } else if (handle.style && handle.style.parentNode) {
+      handle.style.parentNode.removeChild(handle.style);
+    }
   }
 
   function whenDom(fn) {
@@ -166,10 +177,54 @@
 
   /* ---------- Ferdium-API (RecipeWebview) ---------- */
 
+  /* ---------- Dark Mode (wie ferdium-app src/webview/recipe.ts) ---------- */
+
+  // Reihenfolge am Desktop: eigener Handler des Rezepts → darkmode.css des
+  // Rezepts → universeller Dark Mode. Den „universellen“ übernimmt hier das
+  // algorithmische Abdunkeln der WebView (native Seite, B.setAlgorithmicDarkening).
+  var darkHandler = null;
+  var darkCssHandle = null;
+  var darkActive = false;
+  try { darkActive = B.isDarkMode() === true; } catch (e) { /* ältere Brücke */ }
+
+  function injectDarkModeStyle() {
+    if (darkCssHandle) return;
+    whenDom(function () {
+      if (darkCssHandle) return;
+      darkCssHandle = addCss(B.readRecipeFile('darkmode.css'));
+    });
+  }
+  function removeDarkModeStyle() { removeCss(darkCssHandle); darkCssHandle = null; }
+
+  // Gleiche Form wie handlerConfig am Desktop. enable/disableDarkMode steuern
+  // dort Dark Reader; hier das algorithmische Abdunkeln.
+  var darkConfig = {
+    injectDarkModeStyle: injectDarkModeStyle,
+    removeDarkModeStyle: removeDarkModeStyle,
+    isDarkModeStyleInjected: function () { return !!darkCssHandle; },
+    enableDarkMode: function () { B.setAlgorithmicDarkening(true); },
+    disableDarkMode: function () { B.setAlgorithmicDarkening(false); },
+  };
+
+  function applyDarkMode(on) {
+    darkActive = !!on;
+    if (typeof darkHandler === 'function') {
+      try { darkHandler(darkActive, darkConfig); } catch (e) { console.error('[Ferdium] darkMode', e); }
+    } else if (darkActive) {
+      injectDarkModeStyle(); // leer, wenn das Rezept keine darkmode.css hat
+    } else {
+      removeDarkModeStyle();
+    }
+  }
+
+  // Vom Wrapper nach dem Start des Rezepts (Handler ist dann registriert) …
+  window.__ferdiumApplyDarkMode = function () { applyDarkMode(darkActive); };
+  // … und von der nativen Seite beim Umschalten des System-Nachtmodus.
+  window.__ferdiumSetDark = function (on) { applyDarkMode(on); };
+
   var loopFn = null;
   var lastBadge = '';
   var lastTitle = null;
-  var darkHandler = null;
 
   var Ferdium = {
     loop: function (fn) { loopFn = fn; },
@@ -203,11 +258,10 @@
     injectJSUnsafe: function () {
       Array.prototype.slice.call(arguments).forEach(function (f) { B.evalRecipeFile(toRelative(f)); });
     },
+    // Nur merken; aufgerufen wird der Handler nach dem Rezeptstart bzw. beim
+    // Umschalten (applyDarkMode) – wie am Desktop, dort mit dem vollen Config-Objekt.
     handleDarkMode: function (handler) {
-      darkHandler = handler;
-      if (DARK && typeof handler === 'function') {
-        try { handler(true, {}); } catch (e) { console.error('[Ferdium] darkMode', e); }
-      }
+      if (typeof handler === 'function') darkHandler = handler;
     },
     onNotify: function (fn) { if (typeof fn === 'function') notifyTransform = fn; },
     initialize: function (fn) { if (typeof fn === 'function') fn(); },

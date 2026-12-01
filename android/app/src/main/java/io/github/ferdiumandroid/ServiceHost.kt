@@ -30,6 +30,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import io.github.ferdiumandroid.core.Badge
+import io.github.ferdiumandroid.core.DarkMode
 import io.github.ferdiumandroid.core.Downloads
 import io.github.ferdiumandroid.core.LinkPolicy
 import io.github.ferdiumandroid.core.Profiles
@@ -75,7 +76,16 @@ class ServiceHost(
     private val profileName = profileNameFor(service.id)
     private val usesProfile = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
     private val documentStartSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-    private val shimJs = WebviewShim.shim(service, url)
+    /**
+     * Soll der Dienst gerade dunkel sein? Liest die Brücke beim Laden jeder Seite
+     * (`isDarkMode`, WebView-Hintergrundthread) → `@Volatile`. Geändert nur über
+     * [refreshDarkMode] auf dem Main-Thread.
+     */
+    @Volatile
+    var darkMode: Boolean = DarkMode.isActive(app.isSystemNightMode(), service)
+        private set
+
+    private val shimJs = WebviewShim.shim(service, url, darkMode)
 
     /**
      * Einmal-Tokens laufender blob:/data:-Downloads. Die Brücke ist für jede
@@ -92,12 +102,46 @@ class ServiceHost(
             WebViewCompat.setProfile(webView, profileName)
         }
         configure()
+        applyAlgorithmicDarkening(DarkMode.allowAlgorithmic(darkMode, darkStrategy()))
         webView.loadUrl(url)
     }
 
     /** Konfigurationsänderungen, die ohne Neuaufbau gehen (Name, Stumm, …). */
     fun updateService(newService: ServiceConfig) {
         service = newService
+        refreshDarkMode() // Schalter „Dunkles Design“ des Dienstes kann sich geändert haben
+    }
+
+    /**
+     * Dark Mode an System-Nachtmodus und Dienst-Einstellung angleichen, ohne die
+     * Seite neu zu laden: Rezept per `__ferdiumSetDark` umschalten (Handler bzw.
+     * darkmode.css), sonst algorithmisches Abdunkeln. Main-Thread.
+     */
+    fun refreshDarkMode() {
+        val on = DarkMode.isActive(app.isSystemNightMode(), service)
+        val changed = on != darkMode
+        darkMode = on
+        applyAlgorithmicDarkening(DarkMode.allowAlgorithmic(on, darkStrategy()))
+        if (changed) webView.evaluateJavascript("window.__ferdiumSetDark && window.__ferdiumSetDark($on)", null)
+    }
+
+    /** Vom Rezept über `config.enableDarkMode()`/`disableDarkMode()` (Desktop: Dark Reader). */
+    internal fun onRecipeAlgorithmicDarkening(on: Boolean) = applyAlgorithmicDarkening(on && darkMode)
+
+    private fun darkStrategy() = DarkMode.strategy(
+        app.recipes.webviewJs(recipe.id),
+        app.recipes.hasFile(recipe.id, DarkMode.CSS_FILE),
+    )
+
+    /**
+     * Algorithmisches Abdunkeln (ab Android 13 bzw. aktueller System-WebView).
+     * Wirkt nur, wenn das App-Theme dunkel ist (DayNight im Nachtmodus), und lässt
+     * Seiten mit eigenem dunklem Farbschema unverändert. Ältere WebViews: nichts.
+     */
+    private fun applyAlgorithmicDarkening(allow: Boolean) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, allow)
+        }
     }
 
     /** Muss sich die WebView für [other] neu aufbauen (URL/UA geändert)? */

@@ -20,7 +20,13 @@ object WebviewShim {
 
     private val template: String by lazy { resource("/ferdium-shim.js") }
 
-    /** Shim für einen konkreten Dienst. */
+    /**
+     * Shim für einen konkreten Dienst. Der Dark Mode steckt bewusst NICHT im
+     * Skript: Er wird beim Laden über die Brücke (`isDarkMode`) abgefragt und
+     * live per `__ferdiumSetDark` umgeschaltet – das Skript ist beim Erzeugen der
+     * WebView fest eingetragen und würde sonst einen veralteten Wert behalten.
+     * [darkMode] landet nur als Startwert in `settings.isDarkModeEnabled`.
+     */
     fun shim(service: ServiceConfig, url: String, darkMode: Boolean = false): String {
         val settings = buildJsonObject {
             put("id", service.id)
@@ -32,10 +38,9 @@ object WebviewShim {
             put("isDarkModeEnabled", darkMode)
         }.toString()
         // __SETTINGS__ zuletzt: Die Settings enthalten Nutzerdaten (Dienstname).
-        // Würde danach noch ersetzt, könnte ein Name wie „__DARK__“ verändert werden.
+        // Würde danach noch ersetzt, könnte ein Name wie „__BRIDGE__“ verändert werden.
         return template
             .replace("__BRIDGE__", JsonPrimitive(BRIDGE_NAME).toString())
-            .replace("__DARK__", darkMode.toString())
             .replace("__SETTINGS__", settings)
     }
 

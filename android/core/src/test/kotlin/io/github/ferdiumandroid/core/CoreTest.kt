@@ -346,10 +346,11 @@ class WebviewShimTest {
 
     @Test
     fun serviceNameCannotAlterOtherPlaceholders() {
-        // Vorher wurde __DARK__ NACH den Settings ersetzt → der Name wurde verändert.
-        val s = ServiceConfig("id1", "x", "Mein __DARK__ Dienst")
+        // Settings (mit Nutzerdaten) werden zuletzt eingesetzt → Name bleibt unverändert.
+        val s = ServiceConfig("id1", "x", "Mein __BRIDGE__ Dienst")
         val js = WebviewShim.shim(s, "https://x.de", darkMode = true)
-        assertTrue(js.contains("Mein __DARK__ Dienst"))
+        assertTrue(js.contains("Mein __BRIDGE__ Dienst"))
+        assertTrue(js.contains("\"isDarkModeEnabled\":true"))
     }
 
     @Test

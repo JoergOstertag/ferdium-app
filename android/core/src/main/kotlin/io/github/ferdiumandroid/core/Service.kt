@@ -38,6 +38,8 @@ data class ServiceConfig(
     val hiddenOnDevice: Boolean = false,
     /** Benachrichtigungen nur auf diesem Gerät abschalten (Server-Wert bleibt unberührt). */
     val notificationsOnDevice: Boolean = true,
+    /** Dunkles Design auf diesem Gerät: folgt dem System-Nachtmodus, wenn `true` (siehe [DarkMode]). */
+    val darkModeOnDevice: Boolean = true,
 ) {
     /** Soll der Dienst auf diesem Gerät überhaupt geladen werden? */
     val isVisible: Boolean get() = isEnabled && !hiddenOnDevice
@@ -96,6 +98,7 @@ object ServiceJson {
                 put("useDesktopUserAgent", s.useDesktopUserAgent)
                 put("hiddenOnDevice", s.hiddenOnDevice)
                 put("notificationsOnDevice", s.notificationsOnDevice)
+                put("darkModeOnDevice", s.darkModeOnDevice)
             })
         }
     }.toString()
@@ -122,6 +125,7 @@ object ServiceJson {
                 useDesktopUserAgent = o.bool("useDesktopUserAgent", true),
                 hiddenOnDevice = o.bool("hiddenOnDevice", false),
                 notificationsOnDevice = o.bool("notificationsOnDevice", true),
+                darkModeOnDevice = o.bool("darkModeOnDevice", true),
             )
         }
 }
@@ -133,7 +137,7 @@ object ServiceMerge {
 
     /**
      * Ersetzt alle bisherigen Server-Dienste durch [fresh], behält lokale Dienste.
-     * Geräte-Einstellungen (Desktop-Ansicht, Ausblenden, Benachrichtigungen)
+     * Geräte-Einstellungen (Desktop-Ansicht, Ausblenden, Benachrichtigungen, Dark Mode)
      * bereits bekannter Server-Dienste (gleiche ID) bleiben
      * erhalten, damit ein Sync z. B. „auf diesem Gerät ausblenden“ nicht zurücksetzt.
      */
@@ -147,6 +151,7 @@ object ServiceMerge {
                 useDesktopUserAgent = old?.useDesktopUserAgent ?: s.useDesktopUserAgent,
                 hiddenOnDevice = old?.hiddenOnDevice ?: false,
                 notificationsOnDevice = old?.notificationsOnDevice ?: true,
+                darkModeOnDevice = old?.darkModeOnDevice ?: true,
             )
         }
         return sortForDisplay(server + local)

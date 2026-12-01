@@ -94,6 +94,16 @@ class FerdiumJsBridge(private val host: ServiceHost) {
         }
     }
 
+    /** Synchron beim Start des Shims: soll die Seite dunkel sein? */
+    @JavascriptInterface
+    fun isDarkMode(): Boolean = host.darkMode
+
+    /** `config.enableDarkMode()`/`disableDarkMode()` eines Rezept-Handlers. */
+    @JavascriptInterface
+    fun setAlgorithmicDarkening(on: Boolean) {
+        main.post { host.onRecipeAlgorithmicDarkening(on) }
+    }
+
     @JavascriptInterface
     fun clearStorage() {
         main.post { host.clearStorage() }
