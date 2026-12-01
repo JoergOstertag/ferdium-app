@@ -37,9 +37,16 @@ jobs:
         with:
           node-version: 22
 
+      # Gradle-Cache (Abhängigkeiten, Wrapper). setup-gradle schreibt ihn
+      # standardmäßig nur auf dem Default-Branch (develop) – dort läuft dieser
+      # Workflow aber nie. Ohne Schreiben lud jeder Lauf alle Abhängigkeiten
+      # neu von Maven Central und scheiterte zeitweise an HTTP 429
+      # (Too Many Requests). Daher Schreiben auf allen Branches erlauben.
+      # (Das frühere `build-root-directory` gibt es in v4 nicht mehr; das
+      # Arbeitsverzeichnis kommt aus `defaults.run.working-directory`.)
       - uses: gradle/actions/setup-gradle@v4
         with:
-          build-root-directory: android
+          cache-read-only: false
 
       - name: JavaScript-Tests (Rezept-Laufzeit)
         run: node --test js-tests/shim.test.mjs
