@@ -131,6 +131,39 @@
     };
   }
 
+  /* ---------- Dateinamen für blob:/data:-Downloads ---------- */
+
+  // Die Android-WebView meldet bei blob:-Downloads keinen Dateinamen. Den
+  // liefert das download-Attribut des Links; wir merken ihn je URL, die native
+  // Seite liest ihn beim Speichern aus (Downloads.inPageFetchScript).
+  var downloadNames = {};
+  var downloadNameCount = 0;
+  function rememberDownload(a) {
+    try {
+      if (!a || !a.hasAttribute || !a.hasAttribute('download')) return;
+      var href = a.href;
+      if (!href) return;
+      if (++downloadNameCount > 50) { downloadNames = {}; downloadNameCount = 1; } // begrenzen
+      downloadNames[href] = String(a.getAttribute('download') || '');
+      window.__ferdiumDownloadNames = downloadNames;
+    } catch (e) { /* nie die Seite stören */ }
+  }
+  window.__ferdiumDownloadNames = downloadNames;
+  // Echte Klicks (bubbeln zum Dokument) …
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t.tagName !== 'A') t = t.parentElement;
+    rememberDownload(t);
+  }, true);
+  // … und per Skript ausgelöste a.click() auf Links, die nie ins DOM kommen (z. B. WhatsApp).
+  if (window.HTMLAnchorElement && HTMLAnchorElement.prototype) {
+    var origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      rememberDownload(this);
+      return origClick.apply(this, arguments);
+    };
+  }
+
   /* ---------- Ferdium-API (RecipeWebview) ---------- */
 
   var loopFn = null;

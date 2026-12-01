@@ -3,8 +3,11 @@ package io.github.ferdiumandroid
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
+import android.widget.Toast
 import io.github.ferdiumandroid.core.Badge
 import io.github.ferdiumandroid.core.Badges
+import io.github.ferdiumandroid.core.Downloads
+import java.util.Base64
 
 /**
  * Native Gegenstelle zu `ferdium-shim.js` (`window.FerdiumNative`).
@@ -57,6 +60,38 @@ class FerdiumJsBridge(private val host: ServiceHost) {
     @JavascriptInterface
     fun openExternal(url: String?) {
         main.post { host.openExternal(url) }
+    }
+
+    /**
+     * Ergebnis von `Downloads.inPageFetchScript` (blob:/data:-Download).
+     * Nur mit gültigem Einmal-Token; Dekodieren und Schreiben laufen auf
+     * [FerdiumApp.ioExecutor], damit die Seite nicht auf die Platte wartet.
+     */
+    @JavascriptInterface
+    fun saveDownload(nonce: String?, base64: String?, mime: String?, name: String?, error: String?) {
+        if (nonce.isNullOrEmpty() || !host.consumeDownloadNonce(nonce)) return
+        val app = host.app
+        if (!error.isNullOrEmpty()) {
+            val msg = if (error == "too_large") R.string.download_too_large else R.string.download_failed
+            main.post { Toast.makeText(app, msg, Toast.LENGTH_LONG).show() }
+            return
+        }
+        // Base64-Länge grob vorprüfen, bevor etwas dekodiert wird (4 Zeichen → 3 Bytes).
+        val data = base64.orEmpty()
+        if (data.isEmpty() || data.length / 4L * 3 > Downloads.MAX_BYTES + 3) {
+            main.post { Toast.makeText(app, R.string.download_too_large, Toast.LENGTH_LONG).show() }
+            return
+        }
+        val fileName = Downloads.sanitizeFileName(name, mime)
+        app.ioExecutor.execute {
+            val result = runCatching { DownloadSaver.save(app, fileName, mime, Base64.getDecoder().decode(data)) }
+            main.post {
+                // Android 8/9 speichert im App-Ordner (siehe DownloadSaver) → anderer Hinweis.
+                val savedText = if (android.os.Build.VERSION.SDK_INT >= 29) R.string.download_saved else R.string.download_saved_app
+                result.onSuccess { Toast.makeText(app, app.getString(savedText, it), Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(app, R.string.download_failed, Toast.LENGTH_LONG).show() }
+            }
+        }
     }
 
     @JavascriptInterface

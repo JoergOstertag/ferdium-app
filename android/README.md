@@ -142,6 +142,8 @@ core/   Reines Kotlin (JVM), ohne Android testbar
   Badges.kt, LinkPolicy.kt (externe Links, erlaubte Schemata, Desktop-User-Agent)
   LoginHints.kt     Anmeldehinweis je Dienst (WhatsApp, Telegram, Google)
   Profiles.kt       Profilnamen je Dienst, Aufräumen verwaister Profile
+  Downloads.kt + resources/ferdium-download.js
+                    blob:/data:-Downloads: Skript, Dateinamen, Größenlimit
   RecipeStore.kt    Rezept-Download (Server-Tarball, sonst GitHub), Cache,
                     Sperre beim Austausch, Nachladen fehlender Dateien im Hintergrund
   WebviewShim.kt + resources/ferdium-shim.js, ferdium-recipe-wrapper.js
@@ -150,6 +152,7 @@ app/    Android-App
   ServiceHost.kt    eine WebView je Dienst (Profil, Shim, Popups, Downloads)
   FerdiumJsBridge.kt  window.FerdiumNative für die Rezepte
   RecipeRepository.kt Android-Hülle um core/RecipeStore (Speicherort, Einstellungen)
+  DownloadSaver.kt  speichert blob:-Downloads (MediaStore bzw. App-Ordner)
   Notifications.kt, KeepAliveService.kt, SettingsStore.kt, Dialogs.kt
 js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
 ```
@@ -182,8 +185,10 @@ js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
 - Getrennte Sitzungen je Dienst benötigen ein aktuelles „Android System
   WebView“ (Version 110+). Auf älteren Geräten teilen sich alle Dienste die
   Cookies.
-- `blob:`-Downloads (z. B. manche Anhänge in WhatsApp) werden noch nicht
-  unterstützt.
+- `blob:`/`data:`-Downloads (z. B. Anhänge in WhatsApp Web) werden in der
+  Seite ausgelesen und gespeichert, höchstens 25 MB je Datei (größere: im
+  Browser öffnen). Der Dateiname kommt aus dem Link (`<a download>`), sonst
+  `download.<endung>`.
 - Downloads landen ab Android 10 in „Download“, auf Android 8/9 im
   App-Ordner `Android/data/io.github.ferdiumandroid/files/Download` (der
   öffentliche Ordner bräuchte dort eine Speicherberechtigung). Öffnen über die

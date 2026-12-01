@@ -7,3 +7,4 @@
 
 # Ressourcen des core-Moduls (ferdium-shim.js) werden per getResourceAsStream geladen.
 -keep class io.github.ferdiumandroid.core.WebviewShim { *; }
+-keep class io.github.ferdiumandroid.core.Downloads { *; }
