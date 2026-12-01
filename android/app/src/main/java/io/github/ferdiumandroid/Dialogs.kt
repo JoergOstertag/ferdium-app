@@ -68,14 +68,20 @@ object Dialogs {
         val email = a.field(a.getString(R.string.hint_email), s.email, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
         val pw = a.field(a.getString(R.string.hint_password), null, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         val info = TextView(a).apply { setText(R.string.login_info) }
-        AlertDialog.Builder(a)
+        val builder = AlertDialog.Builder(a)
             .setTitle(R.string.login_title)
             .setView(a.form(info, server, email, pw))
             .setPositiveButton(R.string.login) { _, _ ->
                 a.login(server.text.toString().trim(), email.text.toString(), pw.text.toString())
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+        // Nach abgelaufenem Token bleiben die Server-Dienste stehen (siehe
+        // MainActivity.syncWithServer). Wer sich nicht neu anmelden will, muss sie
+        // trotzdem loswerden können – Server-Dienste lassen sich sonst nur ausblenden.
+        if (s.loadServices().any { it.origin == ServiceOrigin.SERVER }) {
+            builder.setNeutralButton(R.string.logout) { _, _ -> a.logout() }
+        }
+        builder.show()
     }
 
     // ----------------------------------------------------- Dienst hinzufügen

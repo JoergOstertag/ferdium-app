@@ -27,6 +27,11 @@ Ferdium-Bausteine wieder**:
   jedem Sync werden nur die Server-Dienste ersetzt; Geräte-Einstellungen
   (Desktop-Ansicht, ausgeblendet, Benachrichtigungen aus) bleiben erhalten.
 
+Läuft die Anmeldung ab (Server antwortet 401), verwirft die App das Token
+und meldet das einmal. Die Server-Dienste bleiben bis zur neuen Anmeldung
+stehen; wer sich nicht neu anmelden will, entfernt sie im Dialog
+*Ferdium-Konto & Sync* mit „Abmelden“.
+
 Server-Dienste werden am Desktop verwaltet. Auf dem Handy kann man sie
 ausblenden und Benachrichtigungen abschalten, aber nicht löschen.
 
@@ -137,12 +142,14 @@ core/   Reines Kotlin (JVM), ohne Android testbar
   Badges.kt, LinkPolicy.kt (externe Links, erlaubte Schemata, Desktop-User-Agent)
   LoginHints.kt     Anmeldehinweis je Dienst (WhatsApp, Telegram, Google)
   Profiles.kt       Profilnamen je Dienst, Aufräumen verwaister Profile
+  RecipeStore.kt    Rezept-Download (Server-Tarball, sonst GitHub), Cache,
+                    Sperre beim Austausch, Nachladen fehlender Dateien im Hintergrund
   WebviewShim.kt + resources/ferdium-shim.js, ferdium-recipe-wrapper.js
 app/    Android-App
   MainActivity.kt   Tabs, Sync, Menü, Datei-Upload, Kamera/Mikrofon
   ServiceHost.kt    eine WebView je Dienst (Profil, Shim, Popups, Downloads)
   FerdiumJsBridge.kt  window.FerdiumNative für die Rezepte
-  RecipeRepository.kt Rezept-Download (Server-Tarball, sonst GitHub) + Cache
+  RecipeRepository.kt Android-Hülle um core/RecipeStore (Speicherort, Einstellungen)
   Notifications.kt, KeepAliveService.kt, SettingsStore.kt, Dialogs.kt
 js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
 ```
@@ -158,6 +165,9 @@ js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
    meldet Zähler über `FerdiumNative.setBadge` nur bei Änderung.
 4. `injectCSS` nutzt konstruierbare Stylesheets, `injectJSUnsafe` läuft über
    `evaluateJavascript` – beides funktioniert auch bei strenger CSP.
+5. Die Brücke liest Rezeptdateien nur von der Platte. Fehlt eine (älterer
+   Cache), wird sie im Hintergrund nachgeladen und wirkt ab dem nächsten
+   Laden der Seite – die Seite wartet nie auf das Netz.
 
 ## Grenzen (ehrlich)
 - Die Desktop-Teile der Rezepte (`index.js`, Electron-Hooks wie

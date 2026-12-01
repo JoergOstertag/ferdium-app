@@ -335,8 +335,17 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
                 reloadServices()
                 if (!silent) toast(resources.getQuantityString(R.plurals.synced, n, n))
             }.onFailure { e ->
-                if (e is FerdiumApiException && e.code == 401) toast(getString(R.string.token_expired))
-                else if (!silent) toast(getString(R.string.sync_failed, e.message ?: e.javaClass.simpleName))
+                if (e is FerdiumApiException && e.code == 401) {
+                    // Token abgelaufen/widerrufen: verwerfen, sonst käme die Meldung bei
+                    // jedem Start erneut und jede Anfrage liefe wieder in 401. Die
+                    // Server-Dienste bleiben stehen (Sitzungen in den WebViews laufen
+                    // weiter); nach erneuter Anmeldung ersetzt der Sync sie.
+                    // Nur, wenn noch dasselbe Token gilt (nicht zwischendurch neu angemeldet).
+                    if (settings.token == token) settings.token = null
+                    toast(getString(R.string.token_expired))
+                } else if (!silent) {
+                    toast(getString(R.string.sync_failed, e.message ?: e.javaClass.simpleName))
+                }
             }
         }
     }

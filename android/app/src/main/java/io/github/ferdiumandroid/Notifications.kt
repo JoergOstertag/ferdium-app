@@ -56,14 +56,36 @@ object Notifications {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(openServiceIntent(ctx, service.id))
-            .setGroup("svc-${service.id}")
+            .setGroup(groupKey(service.id))
             .build()
         // Gleicher Tag (z. B. gleicher Chat) ersetzt die vorherige Meldung statt zu stapeln.
         val id = (service.id + "|" + tag.ifBlank { title }).hashCode()
+        // Zusammenfassung der Gruppe: Ohne sie bündelt Android die Meldungen eines
+        // Dienstes nicht (setGroup allein wirkt nicht). Sie trägt den Dienstnamen und
+        // öffnet ebenfalls dessen Tab; Android blendet sie nur bei ≥ 2 Meldungen ein.
+        val summary = NotificationCompat.Builder(ctx, CHANNEL_MESSAGES)
+            .setSmallIcon(R.drawable.ic_stat_message)
+            .setContentTitle(service.name)
+            .setSubText(service.name)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setGroup(groupKey(service.id))
+            .setGroupSummary(true)
+            // Nur die Einzelmeldung soll klingeln, nicht zusätzlich die Zusammenfassung.
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setAutoCancel(true)
+            .setContentIntent(openServiceIntent(ctx, service.id))
+            .build()
         try {
-            NotificationManagerCompat.from(ctx).notify(id, n)
+            val nm = NotificationManagerCompat.from(ctx)
+            nm.notify(id, n)
+            nm.notify(summaryId(service.id), summary)
         } catch (e: SecurityException) {
             // Berechtigung zwischenzeitlich entzogen – still ignorieren.
         }
     }
+
+    private fun groupKey(serviceId: String) = "svc-$serviceId"
+
+    /** Feste ID der Zusammenfassung je Dienst (wird bei jeder Meldung ersetzt, nicht gestapelt). */
+    private fun summaryId(serviceId: String) = ("summary|$serviceId").hashCode()
 }
