@@ -380,3 +380,36 @@ Prompt: "Weiter"
   59/59 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul:
   GitHub-Actions-Lauf 46757989641 (Commit 0f20f5f) grün, Debug- und
   Release-APK gebaut. Gerätetest offen (TODO 28).
+
+## 2026-12-02 19:56 – Ruhezustand / Dienste erst beim Öffnen laden (TODO 7)
+Prompt: "weiter"
+
+- Umgesetzt nach dem Vorbild von Ferdiums „Hibernation“ (`isHibernationEnabled`
+  je Dienst, Desktop-Standard `hibernationStrategy: '300'` s in
+  `src/config.ts`), statt einer reinen Android-Sonderlösung:
+  - Dienste mit Ruhezustand bekommen beim Start keine WebView, nur einen Tab
+    (💤); Antippen weckt sie. Der zuletzt geöffnete Dienst lädt immer.
+  - Nach 5 Minuten im Hintergrund legt `FerdiumApp.checkHibernation`
+    (Prüfung jede Minute) sie wieder schlafen: WebView zerstört, Zähler
+    verworfen, Sitzung im WebView-Profil bleibt. Der zuletzt geöffnete Dienst
+    schläft nie automatisch, auch nicht bei App im Hintergrund.
+  - Langdruck-Menü: „Jetzt schlafen legen“ (für jeden wachen Dienst, solange
+    es mehr als einen Tab gibt; beim angezeigten Dienst wird vorher auf einen
+    anderen Tab gewechselt, sonst würde er sofort wieder geweckt) und
+    „Ruhezustand an/aus“.
+- `core/Hibernation.kt`: Regeln (`loadNow`, `dueForSleep`, `isEnabled`,
+  `toggled`). `ServiceConfig`: `isHibernationEnabled` (vom Server, direkt oder
+  unter `settings`) und Geräte-Override `hibernateOnDevice` (`null` = Server
+  folgen; übersteht den Sync). `Badges.tabLabel(…, sleeping)` → „Name 💤“.
+- `MainActivity`: Tabs jetzt aus `tabServices` (wach oder schlafend) statt
+  nur aus laufenden WebViews; `createHost`/`wakeService`/`sleepService`;
+  Ruhezustands-Uhr per `markActive` beim Verlassen/Öffnen eines Tabs.
+  Nebeneffekt: Stürzt der Renderer eines Dienstes mit Ruhezustand ab, wird er
+  nicht sofort neu geladen, sondern schläft bis zum nächsten Öffnen.
+- Hinweis für den Alltag: Schlafende Dienste melden keine Nachrichten. Für
+  Messenger, bei denen man Benachrichtigungen will, Ruhezustand aus lassen.
+- README (Bedienung, Projektaufbau), TODO: Punkt 7 entfernt, Prüfpunkt 29.
+- Tests: neu `HibernationTest` (6) → 65 Kotlin-Tests; Node 18 (unverändert).
+- Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
+  65/65 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul: siehe
+  GitHub-Actions-Lauf. Gerätetest offen (TODO 29).

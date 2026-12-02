@@ -101,8 +101,14 @@ eine Veröffentlichung (z. B. F-Droid/Play) in `app/build.gradle.kts` eine eigen
 ## Bedienung
 - **+** oben rechts: Dienst hinzufügen (Liste mit Suche, oder beliebige Rezept-ID)
 - **Tab antippen:** Dienst anzeigen. **Lange drücken:** Optionen (neu laden,
-  umbenennen, stumm, Benachrichtigungen, dunkles Design, Desktop/Mobil-Ansicht,
-  Daten löschen, entfernen/ausblenden)
+  umbenennen, stumm, Benachrichtigungen, Ruhezustand, jetzt schlafen legen,
+  dunkles Design, Desktop/Mobil-Ansicht, Daten löschen, entfernen/ausblenden)
+- **Ruhezustand** (wie Ferdiums „Hibernation“, Wert kommt auch vom Server):
+  Dienst lädt erst beim Antippen und wird nach 5 Minuten im Hintergrund
+  schlafen gelegt (Tab zeigt 💤). Spart Speicher und Akku bei vielen Diensten;
+  ein schlafender Dienst meldet aber weder Zähler noch Benachrichtigungen.
+  Login und Sitzung bleiben erhalten. „Jetzt schlafen legen“ geht für jeden
+  Dienst.
 - **Dunkles Design:** folgt dem Nachtmodus des Systems, Umschalten ohne
   Neuladen. Wie am Desktop zuerst das Design des Rezepts (`handleDarkMode`
   bzw. `darkmode.css`), sonst algorithmisches Abdunkeln der WebView (Ersatz
@@ -148,6 +154,7 @@ core/   Reines Kotlin (JVM), ohne Android testbar
   LoginHints.kt     Anmeldehinweis je Dienst (WhatsApp, Telegram, Google)
   Profiles.kt       Profilnamen je Dienst, Aufräumen verwaister Profile
   DarkMode.kt       Dark-Mode-Strategie (Rezept-Handler, darkmode.css, algorithmisch)
+  Hibernation.kt    Ruhezustand: wann laden, wann schlafen legen
   Downloads.kt + resources/ferdium-download.js
                     blob:/data:-Downloads: Skript, Dateinamen, Größenlimit
   RecipeStore.kt    Rezept-Download (Server-Tarball, sonst GitHub), Cache,

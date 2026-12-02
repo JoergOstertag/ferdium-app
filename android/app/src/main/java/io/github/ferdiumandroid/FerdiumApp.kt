@@ -3,6 +3,7 @@ package io.github.ferdiumandroid
 import android.app.Application
 import io.github.ferdiumandroid.core.Badge
 import io.github.ferdiumandroid.core.Badges
+import io.github.ferdiumandroid.core.Hibernation
 import io.github.ferdiumandroid.core.UrlConnectionTransport
 
 /**
@@ -38,6 +39,25 @@ class FerdiumApp : Application() {
     /** Wird bei Badge-Änderungen aufgerufen (Activity aktualisiert Tabs). */
     var onBadgesChanged: (() -> Unit)? = null
 
+    /** Dienste im Ruhezustand: Tab sichtbar, aber keine WebView (siehe [Hibernation]). */
+    val sleeping = HashSet<String>()
+
+    /** Wann ein Dienst zuletzt angezeigt bzw. geladen wurde (`SystemClock.elapsedRealtime`). */
+    private val lastActive = HashMap<String, Long>()
+
+    /** Wird aufgerufen, wenn ein Dienst eingeschlafen ist (Activity baut die Tabs neu). */
+    var onHostsChanged: (() -> Unit)? = null
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Prüft regelmäßig, ob Dienste mit Ruhezustand schlafen gelegt werden sollen. */
+    private val hibernationCheck = object : Runnable {
+        override fun run() {
+            checkHibernation()
+            mainHandler.postDelayed(this, Hibernation.CHECK_INTERVAL_MS)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -45,6 +65,42 @@ class FerdiumApp : Application() {
         recipes = RecipeRepository(this, settings, transport)
         Notifications.createChannels(this)
         if (settings.keepAlive) KeepAliveService.start(this)
+        mainHandler.postDelayed(hibernationCheck, Hibernation.CHECK_INTERVAL_MS)
+    }
+
+    /** Dienst gerade angezeigt bzw. geladen → Ruhezustands-Uhr neu starten. */
+    fun markActive(serviceId: String) {
+        lastActive[serviceId] = android.os.SystemClock.elapsedRealtime()
+    }
+
+    /**
+     * Legt einen Dienst schlafen: WebView zerstören, Zähler verwerfen, Tab bleibt.
+     * Die Sitzung (Cookies, Login) liegt im WebView-Profil und bleibt erhalten.
+     * @return `false`, wenn der Dienst ohnehin keine WebView hatte.
+     */
+    fun sleepService(serviceId: String): Boolean {
+        val host = hosts.remove(serviceId) ?: return false
+        host.destroy()
+        badges.remove(serviceId)
+        lastActive.remove(serviceId)
+        sleeping += serviceId
+        onHostsChanged?.invoke()
+        if (settings.keepAlive) KeepAliveService.update(this, totalUnread())
+        return true
+    }
+
+    /**
+     * Dienste mit Ruhezustand, die [Hibernation.TIMEOUT_MS] lang nicht angezeigt
+     * wurden, schlafen legen. Der zuletzt geöffnete Dienst bleibt immer wach –
+     * auch wenn die App im Hintergrund ist.
+     */
+    fun checkHibernation() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val current = settings.lastServiceId
+        hosts.values
+            .filter { Hibernation.dueForSleep(it.service, it.service.id == current, lastActive[it.service.id], now) }
+            .map { it.service.id }
+            .forEach { sleepService(it) }
     }
 
     /**

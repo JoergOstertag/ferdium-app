@@ -31,6 +31,7 @@ import com.google.android.material.tabs.TabLayout
 import io.github.ferdiumandroid.core.Badges
 import io.github.ferdiumandroid.core.FerdiumApi
 import io.github.ferdiumandroid.core.FerdiumApiException
+import io.github.ferdiumandroid.core.Hibernation
 import io.github.ferdiumandroid.core.ServiceConfig
 import io.github.ferdiumandroid.core.ServiceMerge
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,9 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
 
     /** Sichtbare Dienste in Tab-Reihenfolge. */
     private var visibleServices: List<ServiceConfig> = emptyList()
+
+    /** Dienste mit Tab: sichtbar, Rezept da, URL gültig – wach ODER schlafend. */
+    private var tabServices: List<ServiceConfig> = emptyList()
     private var currentId: String? = null
     private var suppressTabEvents = false
 
@@ -110,6 +114,7 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
         })
 
         app.onBadgesChanged = { refreshTabLabels() }
+        app.onHostsChanged = { rebuildTabs() } // ein Dienst ist eingeschlafen
         currentId = intent.getStringExtra(Notifications.EXTRA_SERVICE_ID) ?: app.settings.lastServiceId
 
         if (Build.VERSION.SDK_INT >= 33 && !hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
@@ -142,6 +147,7 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
     override fun onDestroy() {
         // WebViews nicht zerstören, nur von der Activity lösen (siehe FerdiumApp).
         app.onBadgesChanged = null
+        app.onHostsChanged = null
         popups.values.forEach { it.dismiss() }
         app.hosts.values.forEach { it.detach() }
         super.onDestroy()
@@ -164,8 +170,10 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
             app.badges.remove(id)
             if (all.none { it.id == id }) ServiceHost.deleteProfile(id) // wirklich gelöscht
         }
+        app.sleeping.retainAll(visibleIds)
 
         val missingRecipes = mutableListOf<ServiceConfig>()
+        val withTab = mutableListOf<ServiceConfig>()
         for (s in visibleServices) {
             val recipe = app.recipes.config(s.recipeId)
             if (recipe == null) {
@@ -175,19 +183,60 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
             val existing = app.hosts[s.id]
             if (existing != null && !existing.needsRebuild(s, url)) {
                 existing.updateService(s)
+                withTab += s
+                continue
+            }
+            existing?.destroy()
+            app.hosts.remove(s.id)
+            if (url == null) {
+                toast(getString(R.string.error_no_url, s.name)); continue
+            }
+            withTab += s
+            // War er wach (URL/Ansicht geändert) → neu aufbauen. Sonst entscheidet der
+            // Ruhezustand: Dienste mit Ruhezustand erst beim Öffnen laden (TODO 7).
+            if (existing != null || Hibernation.loadNow(s, s.id == currentId, s.id in app.sleeping)) {
+                createHost(s, recipe, url)
             } else {
-                existing?.destroy()
-                app.hosts.remove(s.id)
-                if (url == null) {
-                    toast(getString(R.string.error_no_url, s.name)); continue
-                }
-                app.hosts[s.id] = ServiceHost(app, s, recipe, url)
+                app.sleeping += s.id
             }
         }
+        tabServices = withTab
         attachHosts()
         rebuildTabs()
         if (missingRecipes.isNotEmpty()) installRecipesThenReload(missingRecipes)
     }
+
+    private fun createHost(s: ServiceConfig, recipe: io.github.ferdiumandroid.core.RecipeConfig, url: String) {
+        app.hosts[s.id] = ServiceHost(app, s, recipe, url)
+        app.sleeping.remove(s.id)
+        app.markActive(s.id)
+    }
+
+    /**
+     * Schlafenden Dienst beim Öffnen wecken. @return `false`, wenn das nicht geht
+     * (Rezept fehlt inzwischen, URL ungültig).
+     */
+    private fun wakeService(id: String): Boolean {
+        val s = tabServices.firstOrNull { it.id == id } ?: return false
+        val recipe = app.recipes.config(s.recipeId) ?: return false
+        val url = recipe.resolveUrl(s.team, s.customUrl) ?: return false
+        createHost(s, recipe, url)
+        attachHosts()
+        refreshTabLabels()
+        return true
+    }
+
+    /**
+     * „Jetzt schlafen legen“ aus dem Tab-Menü. Beim gerade angezeigten Dienst
+     * vorher auf einen anderen Tab wechseln – sonst würde er sofort wieder geweckt.
+     */
+    fun sleepService(id: String) {
+        if (id == currentId) currentId = tabServices.firstOrNull { it.id != id }?.id ?: return
+        app.sleepService(id) // ruft onHostsChanged → rebuildTabs()
+    }
+
+    /** Darf [id] von Hand schlafen gelegt werden? (wach und nicht der einzige Tab) */
+    fun canSleep(id: String): Boolean = app.hosts.containsKey(id) && tabServices.size > 1
 
     /** Fehlende Rezepte (z. B. nach Server-Sync) im Hintergrund laden. */
     private fun installRecipesThenReload(services: List<ServiceConfig>) {
@@ -218,23 +267,25 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
     private fun rebuildTabs() {
         suppressTabEvents = true
         tabs.removeAllTabs()
-        for (s in visibleServices) {
-            if (app.hosts[s.id] == null) continue
-            val tab = tabs.newTab().setText(Badges.tabLabel(s, app.badges[s.id])).setTag(s.id)
+        for (s in tabServices) {
+            val tab = tabs.newTab().setText(Badges.tabLabel(s, app.badges[s.id], s.id in app.sleeping)).setTag(s.id)
             tabs.addTab(tab, false)
             tab.view.setOnLongClickListener { Dialogs.serviceOptions(this, s); true }
         }
         suppressTabEvents = false
         emptyView.visibility = if (tabs.tabCount == 0) View.VISIBLE else View.GONE
-        val target = currentId?.takeIf { app.hosts.containsKey(it) } ?: visibleServices.firstOrNull { app.hosts.containsKey(it.id) }?.id
+        // Bevorzugt den bisherigen Dienst, sonst einen wachen (kein unnötiges Wecken).
+        val target = currentId?.takeIf { id -> tabServices.any { it.id == id } }
+            ?: tabServices.firstOrNull { it.id !in app.sleeping }?.id
+            ?: tabServices.firstOrNull()?.id
         if (target != null) selectTab(target) else showService(null)
     }
 
     private fun refreshTabLabels() {
         for (i in 0 until tabs.tabCount) {
             val tab = tabs.getTabAt(i) ?: continue
-            val s = visibleServices.firstOrNull { it.id == tab.tag } ?: continue
-            tab.text = Badges.tabLabel(s, app.badges[s.id])
+            val s = tabServices.firstOrNull { it.id == tab.tag } ?: continue
+            tab.text = Badges.tabLabel(s, app.badges[s.id], s.id in app.sleeping)
         }
     }
 
@@ -252,6 +303,12 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
     }
 
     private fun showService(id: String?) {
+        // Ruhezustands-Uhr: Der verlassene Dienst gilt ab jetzt als „im Hintergrund“.
+        currentId?.takeIf { it != id && app.hosts.containsKey(it) }?.let { app.markActive(it) }
+        if (id != null) {
+            if (id in app.sleeping || !app.hosts.containsKey(id)) wakeService(id)
+            app.markActive(id)
+        }
         currentId = id
         app.settings.lastServiceId = id
         if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) app.foregroundServiceId = id
