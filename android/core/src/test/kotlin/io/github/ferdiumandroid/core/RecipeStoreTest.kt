@@ -121,6 +121,35 @@ class RecipeStoreTest {
     }
 
     @Test
+    fun gitHubInstallTakesRecipeIconAlong() {
+        publishOnGitHub("tg", "module.exports = F => {};", mapOf(ServiceIcons.RECIPE_ICON to "<svg/>"))
+        val s = store()
+        s.ensure("tg")
+        assertTrue(s.hasFile("tg", ServiceIcons.RECIPE_ICON))
+        assertEquals("<svg/>", s.readText("tg", ServiceIcons.RECIPE_ICON))
+    }
+
+    @Test
+    fun readTextOrFetchLoadsMissingIconImmediately() {
+        publishOnGitHub("old", "x")
+        val s = store()
+        s.ensure("old") // Installation ohne icon.svg (wie vor TODO 1)
+        pages["$base/recipes/old/${ServiceIcons.RECIPE_ICON}"] = "<svg/>"
+        requests.clear()
+        assertEquals("<svg/>", s.readTextOrFetch("old", ServiceIcons.RECIPE_ICON))
+        assertEquals(1, requests.size)
+        assertEquals("danach aus der Datei", "<svg/>", s.readTextOrFetch("old", ServiceIcons.RECIPE_ICON))
+        assertEquals(1, requests.size)
+        assertTrue("kein Hintergrund-Auftrag nötig", queued.isEmpty())
+        // 404 merken, Traversal und fremde Rezepte ablehnen.
+        assertNull(s.readTextOrFetch("old", "fehlt.svg"))
+        assertNull(s.readTextOrFetch("old", "fehlt.svg"))
+        assertEquals(2, requests.size)
+        assertNull(s.readTextOrFetch("old", "../../x"))
+        assertNull(s.readTextOrFetch("nichtinstalliert", ServiceIcons.RECIPE_ICON))
+    }
+
+    @Test
     fun readTextRejectsTraversalAndUninstalledRecipes() {
         publishOnGitHub("wa", "x")
         val s = store()

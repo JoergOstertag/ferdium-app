@@ -100,6 +100,8 @@ eine Veröffentlichung (z. B. F-Droid/Play) in `app/build.gradle.kts` eine eigen
 
 ## Bedienung
 - **+** oben rechts: Dienst hinzufügen (Liste mit Suche, oder beliebige Rezept-ID)
+- **Tabs** zeigen Icon und Namen des Dienstes – wie am Desktop das eigene
+  Icon bzw. Favicon, sonst das Icon des Rezepts.
 - **Tab antippen:** Dienst anzeigen. **Lange drücken:** Optionen (neu laden,
   umbenennen, stumm, Benachrichtigungen, Ruhezustand, jetzt schlafen legen,
   dunkles Design, Desktop/Mobil-Ansicht, Daten löschen, entfernen/ausblenden)
@@ -155,6 +157,7 @@ core/   Reines Kotlin (JVM), ohne Android testbar
   Profiles.kt       Profilnamen je Dienst, Aufräumen verwaister Profile
   DarkMode.kt       Dark-Mode-Strategie (Rezept-Handler, darkmode.css, algorithmisch)
   Hibernation.kt    Ruhezustand: wann laden, wann schlafen legen
+  ServiceIcons.kt   Tab-Icon: Auswahl (Favicon, eigenes, Rezept) und Dateicache
   Downloads.kt + resources/ferdium-download.js
                     blob:/data:-Downloads: Skript, Dateinamen, Größenlimit
   RecipeStore.kt    Rezept-Download (Server-Tarball, sonst GitHub), Cache,
@@ -165,6 +168,7 @@ app/    Android-App
   ServiceHost.kt    eine WebView je Dienst (Profil, Shim, Popups, Downloads)
   FerdiumJsBridge.kt  window.FerdiumNative für die Rezepte
   RecipeRepository.kt Android-Hülle um core/RecipeStore (Speicherort, Einstellungen)
+  IconLoader.kt     lädt/zeichnet Tab-Icons (PNG, Rezept-SVG via AndroidSVG)
   DownloadSaver.kt  speichert blob:-Downloads (MediaStore bzw. App-Ordner)
   Notifications.kt, KeepAliveService.kt, SettingsStore.kt, Dialogs.kt
 js-tests/  Node-Tests der Rezept-Laufzeit inkl. echter Rezepte als Fixtures
@@ -220,3 +224,4 @@ Eigenständiges Projekt, nicht mit dem Ferdium-Team verbunden. Ferdium und die
 Rezepte stehen unter Apache-2.0 bzw. MIT; die Test-Fixtures in
 `js-tests/fixtures/` sind unveränderte Kopien aus `ferdium/ferdium-recipes`
 (MIT). Das App-Symbol ist ein eigenes, schlichtes Motiv.
+Rezept-Icons (SVG) zeichnet die Bibliothek AndroidSVG (Apache-2.0).

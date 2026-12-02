@@ -110,6 +110,26 @@ class RecipeStore(
         return null
     }
 
+    /**
+     * Wie [readText], lädt eine fehlende Datei aber SOFORT nach (blockiert, Netz!).
+     * Nur für Hintergrund-Threads, z. B. das Rezept-Icon älterer Installationen
+     * (TODO 1). Läuft für die Datei schon ein Nachladen, kommt `null`.
+     */
+    fun readTextOrFetch(id: String, relativePath: String): String? {
+        val clean = TarGz.sanitize(relativePath) ?: return null
+        val d = dir(id)
+        val f = File(d, clean)
+        if (!f.canonicalPath.startsWith(d.canonicalPath + File.separator)) return null
+        synchronized(lock) {
+            if (f.isFile) return runCatching { f.readText() }.getOrNull()
+            if (!File(d, "package.json").isFile) return null
+            if ("$id/$clean" in knownMissing) return null
+            if (!pendingFetches.add("$id/$clean")) return null
+        }
+        fetchMissing(id, clean) // gibt den pendingFetches-Eintrag im finally wieder frei
+        return synchronized(lock) { runCatching { f.takeIf { it.isFile }?.readText() }.getOrNull() }
+    }
+
     /** Hintergrund-Teil von [readText]: Datei holen und (gesperrt) ablegen. */
     private fun fetchMissing(id: String, clean: String) {
         try {
@@ -156,6 +176,8 @@ class RecipeStore(
         }
         // darkmode.css nennt webview.js nicht; der Desktop lädt sie selbst (siehe DarkMode).
         get("$base/${DarkMode.CSS_FILE}")?.let { files[DarkMode.CSS_FILE] = it.toByteArray() }
+        // Tab-Icon (TODO 1); der Server-Tarball enthält es ohnehin.
+        get("$base/${ServiceIcons.RECIPE_ICON}")?.let { files[ServiceIcons.RECIPE_ICON] = it.toByteArray() }
         return files
     }
 

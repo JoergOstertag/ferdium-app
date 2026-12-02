@@ -95,6 +95,8 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
         emptyView = findViewById(R.id.empty)
         progress = findViewById(R.id.progress)
 
+        // Dienst-Icons in Originalfarben zeigen (Standard: einfarbig eingefärbt).
+        tabs.tabIconTint = null
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 if (!suppressTabEvents) showService(tab.tag as String)
@@ -171,6 +173,7 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
             if (all.none { it.id == id }) ServiceHost.deleteProfile(id) // wirklich gelöscht
         }
         app.sleeping.retainAll(visibleIds)
+        app.icons.prune(all) // nicht mehr benötigte Icons aus dem Dateicache werfen
 
         val missingRecipes = mutableListOf<ServiceConfig>()
         val withTab = mutableListOf<ServiceConfig>()
@@ -271,6 +274,8 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
             val tab = tabs.newTab().setText(Badges.tabLabel(s, app.badges[s.id], s.id in app.sleeping)).setTag(s.id)
             tabs.addTab(tab, false)
             tab.view.setOnLongClickListener { Dialogs.serviceOptions(this, s); true }
+            // Icon: aus dem Speicher sofort, sonst asynchron (Netz/SVG im Hintergrund).
+            app.icons.load(s) { bmp -> setTabIcon(s.id, bmp) }
         }
         suppressTabEvents = false
         emptyView.visibility = if (tabs.tabCount == 0) View.VISIBLE else View.GONE
@@ -286,6 +291,27 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
             val tab = tabs.getTabAt(i) ?: continue
             val s = tabServices.firstOrNull { it.id == tab.tag } ?: continue
             tab.text = Badges.tabLabel(s, app.badges[s.id], s.id in app.sleeping)
+            // Aufgeweckt/eingeschlafen ohne Neuaufbau → Deckkraft des Icons anpassen.
+            tab.icon?.alpha = if (s.id in app.sleeping) SLEEPING_ICON_ALPHA else 255
+        }
+    }
+
+    /**
+     * Setzt das Icon des Tabs mit [id]. Der Tab wird über die ID gesucht, nicht
+     * gemerkt: Kommt das Bild erst nach einem Neuaufbau der Tabs an, wären alte
+     * Tab-Objekte bereits von TabLayout wiederverwendet (falsches Icon).
+     * Schlafende Dienste erscheinen blass.
+     */
+    private fun setTabIcon(id: String, bmp: android.graphics.Bitmap?) {
+        if (bmp == null || isDestroyed) return
+        for (i in 0 until tabs.tabCount) {
+            val tab = tabs.getTabAt(i) ?: continue
+            if (tab.tag == id) {
+                tab.icon = android.graphics.drawable.BitmapDrawable(resources, bmp).apply {
+                    alpha = if (id in app.sleeping) SLEEPING_ICON_ALPHA else 255
+                }
+                return
+            }
         }
     }
 
@@ -521,4 +547,9 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
         ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
 
     fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+
+    private companion object {
+        /** Deckkraft des Icons schlafender Dienste (0–255). */
+        const val SLEEPING_ICON_ALPHA = 110
+    }
 }

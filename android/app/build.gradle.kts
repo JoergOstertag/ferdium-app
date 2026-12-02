@@ -57,4 +57,6 @@ dependencies {
     // webkit: Profile (getrennte Cookies je Dienst), Document-Start-Skripte, X-Requested-With
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("com.google.android.material:material:1.12.0")
+    // Rezept-Icons sind SVG (icon.svg); Android kann SVG-Dateien nicht selbst zeichnen.
+    implementation("com.caverock:androidsvg-aar:1.4")
 }

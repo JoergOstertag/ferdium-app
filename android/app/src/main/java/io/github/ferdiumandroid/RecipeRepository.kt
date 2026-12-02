@@ -48,5 +48,9 @@ class RecipeRepository(
     /** Für die JS-Brücke: geht nie ins Netz, fehlende Dateien kommen im Hintergrund. */
     fun readText(id: String, relativePath: String): String? = store.readText(id, relativePath)
 
+    /** Wie [readText], lädt Fehlendes aber sofort. Blockiert (Netz)! Für das Rezept-Icon. */
+    @WorkerThread
+    fun readTextOrFetch(id: String, relativePath: String): String? = store.readTextOrFetch(id, relativePath)
+
     fun clearCache() = store.clearCache()
 }

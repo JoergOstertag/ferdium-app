@@ -27,6 +27,11 @@ class FerdiumApp : Application() {
     val ioExecutor: java.util.concurrent.ExecutorService =
         java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ferdium-io").apply { isDaemon = true } }
 
+    /** Tab-Icons der Dienste (TODO 1); 24 dp = Standardgröße eines Tab-Icons. */
+    val icons: IconLoader by lazy {
+        IconLoader(filesDir, recipes, transport, ioExecutor, (24 * resources.displayMetrics.density).toInt().coerceAtLeast(24))
+    }
+
     /** Service-ID → laufende WebView samt Brücke. */
     val hosts = LinkedHashMap<String, ServiceHost>()
 

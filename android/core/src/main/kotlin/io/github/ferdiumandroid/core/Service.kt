@@ -44,6 +44,10 @@ data class ServiceConfig(
     val isHibernationEnabled: Boolean = false,
     /** Abweichende Geräte-Einstellung zum Ruhezustand; `null` = [isHibernationEnabled] folgen. */
     val hibernateOnDevice: Boolean? = null,
+    /** Eigenes Icon (am Desktop hochgeladen), vom Server als absolute Adresse geliefert. */
+    val iconUrl: String? = null,
+    /** Favicon der Seite statt Rezept-Icon verwenden (Desktop-Einstellung `useFavicon`). */
+    val useFavicon: Boolean = false,
 ) {
     /** Soll der Dienst auf diesem Gerät überhaupt geladen werden? */
     val isVisible: Boolean get() = isEnabled && !hiddenOnDevice
@@ -82,6 +86,8 @@ object ServiceJson {
                 isHibernationEnabled = o.bool("isHibernationEnabled", settings?.bool("isHibernationEnabled", false) ?: false),
                 order = o.int("order", settings?.int("order", 0) ?: 0),
                 origin = ServiceOrigin.SERVER,
+                iconUrl = s("iconUrl")?.takeIf { it.isNotBlank() },
+                useFavicon = o.bool("useFavicon", settings?.bool("useFavicon", false) ?: false),
             )
         }
 
@@ -106,6 +112,8 @@ object ServiceJson {
                 put("darkModeOnDevice", s.darkModeOnDevice)
                 put("isHibernationEnabled", s.isHibernationEnabled)
                 s.hibernateOnDevice?.let { put("hibernateOnDevice", it) }
+                s.iconUrl?.let { put("iconUrl", it) }
+                put("useFavicon", s.useFavicon)
             })
         }
     }.toString()
@@ -135,6 +143,8 @@ object ServiceJson {
                 darkModeOnDevice = o.bool("darkModeOnDevice", true),
                 isHibernationEnabled = o.bool("isHibernationEnabled", false),
                 hibernateOnDevice = if (o.containsKey("hibernateOnDevice")) o.bool("hibernateOnDevice", false) else null,
+                iconUrl = o.str("iconUrl"),
+                useFavicon = o.bool("useFavicon", false),
             )
         }
 }
