@@ -13,6 +13,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import io.github.ferdiumandroid.core.FerdiumApi
+import io.github.ferdiumandroid.core.Hibernation
 import io.github.ferdiumandroid.core.LoginHint
 import io.github.ferdiumandroid.core.LoginHints
 import io.github.ferdiumandroid.core.RecipeConfig
@@ -209,6 +210,12 @@ object Dialogs {
         }
         entries += a.getString(if (s.notificationsOnDevice) R.string.notifications_off else R.string.notifications_on) to {
             a.updateService(s.copy(notificationsOnDevice = !s.notificationsOnDevice))
+        }
+        if (a.canSleep(s.id)) {
+            entries += a.getString(R.string.sleep_now) to { a.sleepService(s.id) }
+        }
+        entries += a.getString(if (Hibernation.isEnabled(s)) R.string.hibernation_off else R.string.hibernation_on) to {
+            a.updateService(Hibernation.toggled(s))
         }
         entries += a.getString(if (s.darkModeOnDevice) R.string.dark_mode_off else R.string.dark_mode_on) to {
             a.updateService(s.copy(darkModeOnDevice = !s.darkModeOnDevice))

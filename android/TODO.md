@@ -9,14 +9,13 @@ zu vergeben und ohne die übrigen Punkte umzunummerieren.
 2. Reihenfolge per Drag & Drop, lokale Dienste hochladen – nicht begonnen
 3. Arbeitsbereiche (Workspaces) vom Server – nicht begonnen
 6. WebViews nach Prozessneustart ohne Activity starten – nicht begonnen
-7. Dienste erst beim Öffnen laden – nicht begonnen
 8. App-Sperre (Biometrie) – nicht begonnen
 9. Token verschlüsselt ablegen (Keystore) – nicht begonnen
 10. JS-Brücke auf `addWebMessageListener` umstellen – nicht begonnen
 11. Instrumentierte Tests (Espresso) – nicht begonnen
 12. Rezept-Updates automatisch prüfen – nicht begonnen
 13. Release-Keystore + F-Droid-Metadaten – nicht begonnen
-14. Lint-Fehler `RestrictedApi` in `ServiceHost.kt:122` – Wirkung unbestätigt
+14. Lint-Fehler `RestrictedApi` in `ServiceHost.kt:175` – Wirkung unbestätigt
 15. Google-Anmeldung, falls in der WebView blockiert – wartet auf Prüfpunkt 19
 
 ## PRÜFLISTE – Übersicht
@@ -31,6 +30,7 @@ Handy (echtes Gerät):
 26. Rezept-Nachladen, Benachrichtigungsgruppen, abgelaufenes Token auf dem Gerät
 27. blob:-Downloads (WhatsApp-Anhänge, Sprachnachrichten) auf dem Gerät
 28. Dark Mode: Umschalten, Rezept-Design, algorithmisches Abdunkeln
+29. Ruhezustand: Laden beim Öffnen, Einschlafen nach 5 Min., Login bleibt
 
 ## Funktionen
 
@@ -40,7 +40,6 @@ Handy (echtes Gerät):
 - [ ] 3. Arbeitsbereiche (Workspaces) vom Server übernehmen.
 - [ ] 6. Nach Prozessneustart durch den Vordergrunddienst die WebViews ohne
       geöffnete Activity wieder starten.
-- [ ] 7. Pro Dienst „erst beim Öffnen laden“ (spart RAM bei vielen Diensten).
 - [ ] 8. App-Sperre (Biometrie), wie Ferdiums Passwortsperre.
 - [ ] 9. Token verschlüsselt ablegen (Android Keystore).
 
@@ -54,7 +53,7 @@ Handy (echtes Gerät):
 - [ ] 13. Eigener Release-Keystore + F-Droid-Metadaten.
 - [ ] 14. `./gradlew :app:lintDebug` meldet einen Fehler `RestrictedApi`:
       `WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST` in
-      `app/src/main/java/io/github/ferdiumandroid/ServiceHost.kt:122` darf laut
+      `app/src/main/java/io/github/ferdiumandroid/ServiceHost.kt:175` darf laut
       androidx.webkit 1.12.1 nur innerhalb der Bibliothek benutzt werden. Der
       Build läuft (`abortOnError = false`). Unbestätigt: ob der Aufruf zur
       Laufzeit wirkt oder in einer späteren webkit-Version wegfällt. Ansatz:
@@ -117,3 +116,10 @@ Handy (echtes Gerät):
       für diesen Dienst aus“ wirkt sofort; (e) offen: ob die WebView nach dem
       Neuaufbau der Activity `prefers-color-scheme` mitwechselt, oder erst
       nach Neuladen.
+- [ ] 29. Ruhezustand auf dem Gerät: (a) Langdruck → „Ruhezustand an“, App
+      beenden und neu starten → Tab zeigt 💤, Dienst lädt erst beim Antippen,
+      Login bleibt erhalten; (b) anderen Tab öffnen, 5–6 Min. warten → Tab
+      zeigt 💤, Zähler verschwindet; (c) „Jetzt schlafen legen“ beim gerade
+      angezeigten Dienst wechselt auf einen anderen Tab; (d) Speicherbedarf
+      mit/ohne Ruhezustand bei vielen Diensten vergleichen
+      (Einstellungen → Apps → Ferdium → Speicher).

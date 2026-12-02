@@ -4,6 +4,8 @@ package io.github.ferdiumandroid.core
 data class Badge(val direct: Int = 0, val indirect: Int = 0)
 
 object Badges {
+    /** Kennzeichen schlafender Dienste in der Tab-Beschriftung. */
+    const val SLEEP_MARK = "\uD83D\uDCA4"
 
     /**
      * Wie `safeParseInt` in ferdium-app: alles, was keine Zahl ist, wird 0;
@@ -22,8 +24,12 @@ object Badges {
         services.filter { it.isVisible && !it.isMuted && it.isBadgeEnabled }
             .sumOf { badges[it.id]?.direct ?: 0 }
 
-    /** Tab-Beschriftung: „Slack (3)“, „Slack •“ bei nur indirekten, sonst „Slack“. */
-    fun tabLabel(service: ServiceConfig, badge: Badge?): String {
+    /**
+     * Tab-Beschriftung: „Slack (3)“, „Slack •“ bei nur indirekten, sonst „Slack“.
+     * Schlafende Dienste (siehe [Hibernation]) haben keinen Zähler: „Slack 💤“.
+     */
+    fun tabLabel(service: ServiceConfig, badge: Badge?, sleeping: Boolean = false): String {
+        if (sleeping) return "${service.name} $SLEEP_MARK"
         if (badge == null || !service.isBadgeEnabled) return service.name
         return when {
             badge.direct > 0 -> "${service.name} (${if (badge.direct > 99) "99+" else badge.direct})"

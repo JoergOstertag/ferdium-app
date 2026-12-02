@@ -47,6 +47,9 @@
     <string name="hint_custom_url">Adresse (z. B. https://chat.firma.de)</string>
     <string name="desktop_mode">Desktop-Ansicht (empfohlen)</string>
     <string name="mobile_mode">Mobile Ansicht</string>
+    <string name="sleep_now">Jetzt schlafen legen (Speicher freigeben)</string>
+    <string name="hibernation_on">Ruhezustand an (erst beim Öffnen laden, nach 5 Min. im Hintergrund schlafen)</string>
+    <string name="hibernation_off">Ruhezustand aus (immer geladen, Benachrichtigungen)</string>
     <string name="dark_mode_off">Dunkles Design für diesen Dienst aus</string>
     <string name="dark_mode_on">Dunkles Design für diesen Dienst an (folgt dem System)</string>
     <string name="add">Hinzufügen</string>

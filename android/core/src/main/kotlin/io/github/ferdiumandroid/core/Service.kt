@@ -40,6 +40,10 @@ data class ServiceConfig(
     val notificationsOnDevice: Boolean = true,
     /** Dunkles Design auf diesem Gerät: folgt dem System-Nachtmodus, wenn `true` (siehe [DarkMode]). */
     val darkModeOnDevice: Boolean = true,
+    /** Ruhezustand laut Server bzw. lokaler Anlage (Ferdium `isHibernationEnabled`). */
+    val isHibernationEnabled: Boolean = false,
+    /** Abweichende Geräte-Einstellung zum Ruhezustand; `null` = [isHibernationEnabled] folgen. */
+    val hibernateOnDevice: Boolean? = null,
 ) {
     /** Soll der Dienst auf diesem Gerät überhaupt geladen werden? */
     val isVisible: Boolean get() = isEnabled && !hiddenOnDevice
@@ -75,6 +79,7 @@ object ServiceJson {
                 // Wie isEnabled/isMuted: Wert direkt im Objekt, sonst unter `settings`.
                 isNotificationEnabled = o.bool("isNotificationEnabled", settings?.bool("isNotificationEnabled", true) ?: true),
                 isBadgeEnabled = o.bool("isBadgeEnabled", settings?.bool("isBadgeEnabled", true) ?: true),
+                isHibernationEnabled = o.bool("isHibernationEnabled", settings?.bool("isHibernationEnabled", false) ?: false),
                 order = o.int("order", settings?.int("order", 0) ?: 0),
                 origin = ServiceOrigin.SERVER,
             )
@@ -99,6 +104,8 @@ object ServiceJson {
                 put("hiddenOnDevice", s.hiddenOnDevice)
                 put("notificationsOnDevice", s.notificationsOnDevice)
                 put("darkModeOnDevice", s.darkModeOnDevice)
+                put("isHibernationEnabled", s.isHibernationEnabled)
+                s.hibernateOnDevice?.let { put("hibernateOnDevice", it) }
             })
         }
     }.toString()
@@ -126,6 +133,8 @@ object ServiceJson {
                 hiddenOnDevice = o.bool("hiddenOnDevice", false),
                 notificationsOnDevice = o.bool("notificationsOnDevice", true),
                 darkModeOnDevice = o.bool("darkModeOnDevice", true),
+                isHibernationEnabled = o.bool("isHibernationEnabled", false),
+                hibernateOnDevice = if (o.containsKey("hibernateOnDevice")) o.bool("hibernateOnDevice", false) else null,
             )
         }
 }
@@ -152,6 +161,7 @@ object ServiceMerge {
                 hiddenOnDevice = old?.hiddenOnDevice ?: false,
                 notificationsOnDevice = old?.notificationsOnDevice ?: true,
                 darkModeOnDevice = old?.darkModeOnDevice ?: true,
+                hibernateOnDevice = old?.hibernateOnDevice,
             )
         }
         return sortForDisplay(server + local)
