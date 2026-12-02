@@ -411,5 +411,6 @@ Prompt: "weiter"
 - README (Bedienung, Projektaufbau), TODO: Punkt 7 entfernt, Prüfpunkt 29.
 - Tests: neu `HibernationTest` (6) → 65 Kotlin-Tests; Node 18 (unverändert).
 - Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
-  65/65 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul: siehe
-  GitHub-Actions-Lauf. Gerätetest offen (TODO 29).
+  65/65 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul:
+  GitHub-Actions-Lauf 46957776056 (Commit d3872cd) grün, Debug- und
+  Release-APK gebaut. Gerätetest offen (TODO 29).
