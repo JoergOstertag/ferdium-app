@@ -414,3 +414,33 @@ Prompt: "weiter"
   65/65 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul:
   GitHub-Actions-Lauf 46957776056 (Commit d3872cd) grün, Debug- und
   Release-APK gebaut. Gerätetest offen (TODO 29).
+
+## 2026-12-02 22:45 – Dienst-Icons in den Tabs (TODO 1)
+Prompt: "Weiter"
+
+- Icon-Wahl wie `Service.icon` in der Desktop-App (`src/models/Service.ts`):
+  „Favicon verwenden“ (`useFavicon`, Google-Favicon-Dienst wie
+  `getFaviconUrl`) → eigenes Icon vom Server (`iconUrl`) → Rezept-`icon.svg`.
+  Das Token hängt der Desktop nur an Adressen des eigenen lokalen Servers;
+  `/v1/icon/<id>` am Ferdium-Server ist öffentlich → Abruf ohne Token.
+- `core/ServiceIcons.kt`: `IconSource` (Remote/Recipe), `sourceFor`, nur
+  absolute http(s)-Adressen, Bilderkennung an den ersten Bytes (keine
+  HTML-Fehlerseite als Icon), Grenze 512 KB. `IconCache`: Dateicache
+  `files/icons/<sha256>.img` (Temp-Datei + Umbenennen), `retainOnly` räumt
+  nach dem Sync nicht mehr genutzte Icons weg.
+- `ServiceConfig`: neue Server-Felder `iconUrl`, `useFavicon` (direkt oder
+  unter `settings`), werden gespeichert und beim Sync aktualisiert.
+- `RecipeStore`: GitHub-Installation lädt `icon.svg` mit (Server-Tarball hat
+  es ohnehin). Für ältere Installationen ohne Icon: `readTextOrFetch` lädt
+  die Datei im Hintergrund-Thread sofort (statt erst beim nächsten Start).
+- App: `IconLoader` (Netz + Dekodieren auf dem IO-Thread, Speicher-Cache mit
+  64 Bitmaps à 24 dp, gleiche Anfragen gebündelt). SVG über die Bibliothek
+  AndroidSVG 1.4 (Apache-2.0); fehlt die viewBox, wird sie aus Breite/Höhe
+  gebildet. Tabs: Icon links neben dem Namen (`tabInlineLabel`), Originalfarben
+  (`tabIconTint = null`), schlafende Dienste blass. Das Icon wird per
+  Dienst-ID dem Tab zugeordnet, nicht am Tab-Objekt gemerkt – TabLayout
+  verwendet Tab-Objekte nach `removeAllTabs` wieder, ein spätes Bild landete
+  sonst im falschen Tab.
+- README (Bedienung, Projektaufbau), TODO: Punkt 1 entfernt, Prüfpunkt 30.
+- Tests: neu `ServiceIconsTest` (6), `RecipeStoreTest` +2 → 73 Kotlin-Tests;
+  Node 18 (unverändert).

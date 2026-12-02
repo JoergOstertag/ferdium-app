@@ -5,7 +5,6 @@ zu vergeben und ohne die übrigen Punkte umzunummerieren.
 
 ## Übersicht
 
-1. Dienst-Icons in den Tabs – nicht begonnen
 2. Reihenfolge per Drag & Drop, lokale Dienste hochladen – nicht begonnen
 3. Arbeitsbereiche (Workspaces) vom Server – nicht begonnen
 6. WebViews nach Prozessneustart ohne Activity starten – nicht begonnen
@@ -31,10 +30,10 @@ Handy (echtes Gerät):
 27. blob:-Downloads (WhatsApp-Anhänge, Sprachnachrichten) auf dem Gerät
 28. Dark Mode: Umschalten, Rezept-Design, algorithmisches Abdunkeln
 29. Ruhezustand: Laden beim Öffnen, Einschlafen nach 5 Min., Login bleibt
+30. Dienst-Icons in den Tabs (Rezept-SVG, eigenes Icon, Favicon)
 
 ## Funktionen
 
-- [ ] 1. Dienst-Icons (Server `iconUrl` / Rezept-`icon.svg`) in den Tabs.
 - [ ] 2. Reihenfolge per Drag & Drop; lokale Dienste optional zum Server
       hochladen (`POST /v1/service`).
 - [ ] 3. Arbeitsbereiche (Workspaces) vom Server übernehmen.
@@ -123,3 +122,10 @@ Handy (echtes Gerät):
       angezeigten Dienst wechselt auf einen anderen Tab; (d) Speicherbedarf
       mit/ohne Ruhezustand bei vielen Diensten vergleichen
       (Einstellungen → Apps → Ferdium → Speicher).
+- [ ] 30. Dienst-Icons auf dem Gerät: (a) Tabs zeigen links das Rezept-Icon
+      in Originalfarben, scharf (keine Pixel); (b) am Desktop ein eigenes Icon
+      hochladen, in der App „Mit Server abgleichen“ → neues Icon erscheint;
+      (c) am Desktop „Favicon verwenden“ → Favicon erscheint; (d) schlafende
+      Dienste zeigen ein blasses Icon, nach dem Aufwecken wieder kräftig;
+      (e) Flugmodus, App neu starten → Icons kommen aus dem Cache;
+      (f) viele Dienste: Tab-Leiste bleibt bedienbar (Breite mit Icon + Name).
