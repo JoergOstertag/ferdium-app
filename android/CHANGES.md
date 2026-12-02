@@ -444,3 +444,7 @@ Prompt: "Weiter"
 - README (Bedienung, Projektaufbau), TODO: Punkt 1 entfernt, Prüfpunkt 30.
 - Tests: neu `ServiceIconsTest` (6), `RecipeStoreTest` +2 → 73 Kotlin-Tests;
   Node 18 (unverändert).
+- Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
+  73/73 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul
+  (inkl. AndroidSVG): GitHub-Actions-Lauf 46988176155 (Commit f9f8d53) grün,
+  Debug- und Release-APK gebaut. Gerätetest offen (TODO 30).
