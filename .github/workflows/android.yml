@@ -1,5 +1,7 @@
 # Baut die Android-App aus android/ in der Cloud – lokal ist dafür kein Android-SDK nötig.
 # Ergebnis: unter "Actions" → Lauf → "Artifacts" → ferdium-android-apk
+# Mit hinterlegtem Signierschlüssel (Secrets, siehe android/README.md) zusätzlich
+# als Vorab-Release „android-latest“ mit fester Download-Adresse.
 # Läuft nur, wenn sich etwas unter android/ (oder an diesem Workflow) ändert,
 # damit die Desktop-Builds davon unberührt bleiben.
 name: Android-Build
@@ -16,7 +18,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # write nur für das Vorab-Release „android-latest“ (letzter Schritt).
+  contents: write
 
 defaults:
   run:
@@ -49,13 +52,53 @@ jobs:
           cache-read-only: false
 
       - name: JavaScript-Tests (Rezept-Laufzeit)
-        run: node --test js-tests/shim.test.mjs
+        run: node --test js-tests/*.test.mjs
 
       - name: Kotlin-Tests (core)
         run: ./gradlew --no-daemon :core:test
 
+      # Signierschlüssel (TODO 13): aus dem Secret ANDROID_KEYSTORE_BASE64, sonst
+      # ein Wegwerf-Schlüssel. Letzterer hält den Signierpfad der Build-Datei in
+      # jedem Lauf getestet; solche APKs lassen sich aber nicht über eine
+      # vorherige Version installieren und werden nicht veröffentlicht.
+      - name: Signierschlüssel bereitstellen
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ks="$RUNNER_TEMP/release.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$ks"
+            echo "real=true" >> "$GITHUB_OUTPUT"
+            echo "FERDIUM_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "FERDIUM_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "FERDIUM_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            pw="$(openssl rand -hex 16)"
+            echo "::add-mask::$pw"
+            keytool -genkeypair -keystore "$ks" -storepass "$pw" -keypass "$pw" -alias ci \
+              -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Wegwerf-Schluessel CI" >/dev/null
+            echo "real=false" >> "$GITHUB_OUTPUT"
+            echo "FERDIUM_KEYSTORE_PASSWORD=$pw" >> "$GITHUB_ENV"
+            echo "FERDIUM_KEY_ALIAS=ci" >> "$GITHUB_ENV"
+            echo "FERDIUM_KEY_PASSWORD=$pw" >> "$GITHUB_ENV"
+          fi
+          echo "FERDIUM_KEYSTORE=$ks" >> "$GITHUB_ENV"
+
       - name: APK bauen (debug + release)
+        env:
+          VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
+
+      # Fingerabdruck des Zertifikats ins Protokoll: so lässt sich prüfen, dass
+      # eine heruntergeladene APK wirklich von diesem Build stammt.
+      - name: Signatur prüfen
+        run: |
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -E "SHA-256|DN"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -69,3 +112,19 @@ jobs:
         with:
           name: test-reports
           path: android/core/build/reports/tests/
+
+      # Feste Download-Adresse fürs Handy, nur mit echtem Schlüssel und nur bei
+      # Push (nicht bei Pull-Requests fremder Forks):
+      # https://github.com/<owner>/<repo>/releases/download/android-latest/ferdium-android.apk
+      - name: Vorab-Release „android-latest“ aktualisieren
+        if: steps.keystore.outputs.real == 'true' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/ferdium-android.apk"
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest "$RUNNER_TEMP/ferdium-android.apk" \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Ferdium Android (neuester Build)" \
+            --notes "Build ${{ github.run_number }} von ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Herunterladen: ferdium-android.apk antippen."
+

@@ -1,0 +1,1 @@
+Erste Version: Tabs je Dienst, Ferdium-Rezepte, Server-Sync, Benachrichtigungen, Downloads, Dark Mode, Ruhezustand, Dienst-Icons.

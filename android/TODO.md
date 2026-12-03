@@ -13,7 +13,7 @@ zu vergeben und ohne die übrigen Punkte umzunummerieren.
 10. JS-Brücke auf `addWebMessageListener` umstellen – nicht begonnen
 11. Instrumentierte Tests (Espresso) – nicht begonnen
 12. Rezept-Updates automatisch prüfen – nicht begonnen
-13. Release-Keystore + F-Droid-Metadaten – nicht begonnen
+13. Release-Keystore + F-Droid-Metadaten – Code fertig, Secrets fehlen (siehe 32)
 14. Lint-Fehler `RestrictedApi` in `ServiceHost.kt:175` – Wirkung unbestätigt
 15. Google-Anmeldung, falls in der WebView blockiert – wartet auf Prüfpunkt 19
 
@@ -32,6 +32,7 @@ Handy (echtes Gerät):
 29. Ruhezustand: Laden beim Öffnen, Einschlafen nach 5 Min., Login bleibt
 30. Dienst-Icons in den Tabs (Rezept-SVG, eigenes Icon, Favicon)
 31. Anmeldung bei gleichzeitig installierter Ziel-App
+32. Signierschlüssel als GitHub-Secrets anlegen, Update-Installation prüfen
 
 ## Funktionen
 
@@ -50,7 +51,10 @@ Handy (echtes Gerät):
       (dann `readRecipeFile` asynchron).
 - [ ] 11. Instrumentierte Tests (Espresso) für Tabs und Dialoge.
 - [ ] 12. Rezept-Updates automatisch prüfen (`/v1/recipes/update` mit Versionen).
-- [ ] 13. Eigener Release-Keystore + F-Droid-Metadaten.
+- [ ] 13. Eigener Release-Keystore + F-Droid-Metadaten. Umgesetzt: Signatur aus
+      Secrets, Wegwerf-Schlüssel ohne Secrets, Release `android-latest`,
+      fastlane-Metadaten, fdroiddata-Vorlage. Offen: Secrets anlegen (32),
+      F-Droid einreichen nach dem Gerätetest.
 - [ ] 14. `./gradlew :app:lintDebug` meldet einen Fehler `RestrictedApi`:
       `WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST` in
       `app/src/main/java/io/github/ferdiumandroid/ServiceHost.kt:175` darf laut
@@ -138,3 +142,9 @@ Handy (echtes Gerät):
       anmelden: kein Sprung in die Ziel-App, stattdessen Hinweis „wollte eine
       andere App öffnen“; (d) bewusst angetippter `mailto:`/`tel:`-Link geht
       weiterhin raus; (e) Telegram: Code aus der Telegram-App, Anmeldung klappt.
+- [ ] 32. Signierschlüssel (README → „Signierschlüssel einrichten“) als
+      Secrets anlegen. Dann: (a) Build-Protokoll „Signatur prüfen“ zeigt
+      den eigenen Schlüssel, Release `android-latest` erscheint; (b) APK von
+      der festen Adresse auf dem Handy laden – EINMAL die alte Version
+      deinstallieren; (c) nach dem nächsten Build erneut laden: installiert
+      sich als Update, Anmeldungen bleiben.

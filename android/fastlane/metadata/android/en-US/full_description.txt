@@ -1,0 +1,9 @@
+<p>Unofficial Android companion to <a href="https://ferdium.org">Ferdium</a>: all your web messengers and services (WhatsApp Web, Telegram, Slack, Discord, Teams, Gmail …) as tabs in one app.</p>
+<ul>
+<li>Runs the original Ferdium recipes (unread badges, notifications, dark mode)</li>
+<li>Optional sign-in to a Ferdium server (api.ferdium.org or self-hosted) to sync services with the desktop app</li>
+<li>Separate sessions per service – even several accounts of the same service</li>
+<li>Hibernation for rarely used services saves memory and battery</li>
+<li>Downloads, file upload, camera/microphone on request</li>
+</ul>
+<p>Note: the app shows the services' web pages and reports messages only while it is running (optional "keep active in background"). Logins of installed native apps cannot be reused; WhatsApp and Telegram are linked as an additional device via a code.</p>

@@ -15,17 +15,39 @@ android {
         // API 26: java.util.Base64, Notification-Channels, adaptive Icons
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        // GitHub Actions setzt VERSION_CODE auf die laufende Build-Nummer, damit
+        // jede neue APK als Update erkannt wird. Lokal/F-Droid: fester Wert.
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+    }
+
+    // Release-Signatur (TODO 13). Der Schlüssel liegt NIE im Repository (öffentlich!),
+    // sondern kommt über Umgebungsvariablen – in GitHub Actions aus Secrets:
+    //   FERDIUM_KEYSTORE           Pfad zur .jks-Datei
+    //   FERDIUM_KEYSTORE_PASSWORD  Passwort des Keystores
+    //   FERDIUM_KEY_ALIAS          Alias des Schlüssels
+    //   FERDIUM_KEY_PASSWORD       Passwort des Schlüssels (fehlt → wie Keystore)
+    // Fehlt FERDIUM_KEYSTORE, wird mit dem Debug-Schlüssel signiert (lokales Bauen).
+    // Ein FESTER Schlüssel ist Voraussetzung für Updates ohne Neuinstallation:
+    // Android installiert nur über eine App mit gleicher Signatur drüber.
+    val releaseKeystore = System.getenv("FERDIUM_KEYSTORE")?.let { file(it) }?.takeIf { it.isFile }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("FERDIUM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("FERDIUM_KEY_ALIAS")
+                keyPassword = System.getenv("FERDIUM_KEY_PASSWORD")?.takeIf { it.isNotEmpty() }
+                    ?: System.getenv("FERDIUM_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Für Sideloading ohne eigenen Keystore mit dem Debug-Schlüssel signieren.
-            // Für eine Veröffentlichung durch eine eigene signingConfig ersetzen!
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 
