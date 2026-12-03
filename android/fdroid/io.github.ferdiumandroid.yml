@@ -1,0 +1,30 @@
+# Vorlage für fdroiddata (metadata/io.github.ferdiumandroid.yml) – erst einreichen,
+# wenn die App auf echten Geräten geprüft ist (TODO.md, Prüfliste).
+# Beschreibungen kommen aus android/fastlane/metadata (liest F-Droid selbst).
+Categories:
+  - Internet
+  - Connectivity
+License: Apache-2.0
+SourceCode: https://github.com/JoergOstertag/ferdium-app/tree/develop/android
+IssueTracker: https://github.com/JoergOstertag/ferdium-app/issues
+
+# Die App zeigt fremde, unfreie Web-Dienste an (WhatsApp, Slack, …) und nutzt
+# für Favicons optional den Google-Favicon-Dienst.
+AntiFeatures:
+  NonFreeNet:
+    de: Zeigt Web-Dienste wie WhatsApp, Slack oder Teams an.
+    en: Displays web services such as WhatsApp, Slack or Teams.
+
+RepoType: git
+Repo: https://github.com/JoergOstertag/ferdium-app.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: v0.1.0-android   # Tag beim Einreichen anlegen
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: None
+UpdateCheckMode: None

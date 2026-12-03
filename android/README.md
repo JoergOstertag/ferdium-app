@@ -58,14 +58,41 @@ zur Android-App nur:
    (`app-debug.apk` oder `app-release.apk`) und auf dem Handy installieren
    („Installation aus unbekannten Quellen“ erlauben).
 
+**Feste Download-Adresse fürs Handy** (sobald der Signierschlüssel hinterlegt
+ist, siehe unten): jeder Build ersetzt das Vorab-Release `android-latest`,
+die APK liegt immer unter
+`https://github.com/JoergOstertag/ferdium-app/releases/download/android-latest/ferdium-android.apk`
+– ohne GitHub-Anmeldung und ohne ZIP. Der `versionCode` ist die laufende
+Build-Nummer, Updates installieren sich deshalb über die alte Version.
+
+**Signierschlüssel einrichten (einmalig, TODO 13).** Android installiert ein
+Update nur, wenn es mit demselben Schlüssel signiert ist. Ohne Secrets nimmt
+jeder Lauf einen Wegwerf-Schlüssel (dann jedes Mal Deinstallation nötig). Das
+Repository ist öffentlich – der Schlüssel gehört deshalb nur in die Secrets:
+```bash
+keytool -genkeypair -keystore ferdium-release.jks -alias ferdium -keyalg RSA -keysize 4096 -validity 10000
+```
+```bash
+base64 -w0 ferdium-release.jks
+```
+Unter **Settings → Secrets and variables → Actions** anlegen:
+`ANDROID_KEYSTORE_BASE64` (Ausgabe von base64), `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` (`ferdium`), `ANDROID_KEY_PASSWORD` (leer lassen = wie
+Keystore). Die `.jks`-Datei und die Passwörter sicher aufbewahren: Geht der
+Schlüssel verloren, lässt sich keine Version mehr als Update installieren.
+Der Schritt „Signatur prüfen“ im Build-Protokoll zeigt den SHA-256 des
+Zertifikats. Lokal signiert dieselbe Build-Datei, wenn `FERDIUM_KEYSTORE`,
+`FERDIUM_KEYSTORE_PASSWORD`, `FERDIUM_KEY_ALIAS` (und optional
+`FERDIUM_KEY_PASSWORD`) gesetzt sind, sonst mit dem Debug-Schlüssel.
+
 **Installieren auf dem Handy:** Die APK über den Dateimanager („Dateien“ /
 „Eigene Dateien“ → Downloads) antippen, nicht aus dem Browser oder der
 Messenger-App heraus. Fehlt der App, aus der die Datei geöffnet wird, das Recht
 „Unbekannte Apps installieren“, startet der Paketinstaller auf manchen Geräten
 ohne Rückfrage und es passiert nichts. Per USB geht es auch mit
-`adb install -r app-release.apk`. Die APKs sind mit einem Debug-Schlüssel
-signiert, der je Bau-Rechner verschieden ist (lokal vs. GitHub Actions): ein
-Update aus der anderen Quelle geht nur nach Deinstallation (App-Daten weg).
+`adb install -r app-release.apk`. Ein Update aus einer anders signierten
+Quelle (lokal gebaut, Wegwerf-Schlüssel, alter Build vor TODO 13) geht nur nach
+Deinstallation – dabei gehen alle Anmeldungen verloren.
 
 ### Variante B: lokal
 Voraussetzung: JDK 17 und Android-SDK. Gradle 8.14 läuft nicht mit JDK 25;
@@ -87,16 +114,18 @@ selbst nachladen; andere Versionen über `--build-tools`/`--platform` bzw. das
 passende apt-Paket. Unter Windows: Android Studio (bringt JDK und SDK mit).
 ```bash
 ./gradlew :core:test            # Unit-Tests der Logik
-node --test js-tests/shim.test.mjs   # Tests der JS-Rezept-Laufzeit
+node --test js-tests/*.test.mjs     # JS-Rezept-Laufzeit + F-Droid-Metadaten
 ./gradlew :app:assembleDebug    # → app/build/outputs/apk/debug/app-debug.apk
 ```
 Ohne Internet und ohne Android-SDK lässt sich die Kern-Logik mit
 `scripts/test-core-offline.sh` testen (nutzt den Kotlin-Compiler einer lokalen
 Gradle-Installation).
 
-Die Release-APK wird für das Sideloading mit dem Debug-Schlüssel signiert. Für
-eine Veröffentlichung (z. B. F-Droid/Play) in `app/build.gradle.kts` eine eigene
-`signingConfig` eintragen.
+**F-Droid:** Beschreibungen und Änderungshinweise liegen im fastlane-Format
+unter `fastlane/metadata/android/` (de-DE, en-US), die Vorlage für
+fdroiddata unter `fdroid/io.github.ferdiumandroid.yml`. Einreichen erst nach
+dem Gerätetest. F-Droid baut selbst und signiert mit eigenem Schlüssel;
+F-Droid- und GitHub-APK lassen sich daher nicht gegenseitig aktualisieren.
 
 ## Bedienung
 - **+** oben rechts: Dienst hinzufügen (Liste mit Suche, oder beliebige Rezept-ID)

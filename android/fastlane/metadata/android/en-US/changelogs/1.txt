@@ -1,0 +1,1 @@
+First release: one tab per service, Ferdium recipes, server sync, notifications, downloads, dark mode, hibernation, service icons.

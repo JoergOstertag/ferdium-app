@@ -486,3 +486,29 @@ Zum Nachtrag (Ziel-App ansteuern/auslesen):
   77/77 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul:
   GitHub-Actions-Lauf 47076329736 (Commit c2eb520) grün, Debug- und
   Release-APK gebaut. Gerätetest offen (TODO 31).
+
+## 2026-12-03 17:16 – Fester Signierschlüssel, Download-Adresse, F-Droid-Metadaten (TODO 13)
+Prompt: "weiter mit den TODO"
+
+- Ursache des Update-Problems: Release-APKs waren mit dem Debug-Schlüssel
+  signiert, den jeder GitHub-Runner neu erzeugt → jede APK hatte eine andere
+  Signatur, Android verweigert das Drüberinstallieren, nur Deinstallieren
+  (Anmeldungen weg) half. Zudem war `versionCode` immer 1.
+- `app/build.gradle.kts`: Release-Signatur aus Umgebungsvariablen
+  (`FERDIUM_KEYSTORE`, `…_PASSWORD`, `FERDIUM_KEY_ALIAS`, `FERDIUM_KEY_PASSWORD`),
+  sonst Debug-Schlüssel. `versionCode` aus `VERSION_CODE` (CI: Build-Nummer).
+  Kein Schlüssel im Repository (öffentlich).
+- Workflow: Schlüssel aus Secret `ANDROID_KEYSTORE_BASE64` (+ Passwörter,
+  Alias); ohne Secret ein Wegwerf-Schlüssel, damit der Signierpfad in jedem
+  Lauf mitgetestet wird. Neuer Schritt „Signatur prüfen“ (apksigner,
+  SHA-256 des Zertifikats). Mit echtem Schlüssel und bei Push: Vorab-Release
+  `android-latest` mit `ferdium-android.apk` → feste Download-Adresse ohne
+  Anmeldung/ZIP. Dafür `permissions: contents: write`. Bei mehreren Branches
+  überschreibt der jeweils letzte Build das Release.
+- F-Droid: fastlane-Metadaten (de-DE, en-US: Titel, Kurz-/Langbeschreibung,
+  Changelog 1), Vorlage `fdroid/io.github.ferdiumandroid.yml` (Anti-Feature
+  NonFreeNet). Einreichen erst nach dem Gerätetest.
+- Tests: neu `js-tests/metadata.test.mjs` (Längengrenzen von F-Droid,
+  Changelog zum versionCode) → Node 20; CI führt jetzt alle
+  `js-tests/*.test.mjs` aus. Kotlin 77 unverändert.
+- README (APK bauen), TODO: 13 auf „Secrets fehlen“, Prüfpunkt 32.

@@ -1,0 +1,9 @@
+<p>Inoffizielle Android-Begleit-App zu <a href="https://ferdium.org">Ferdium</a>: alle Web-Messenger und -Dienste (WhatsApp Web, Telegram, Slack, Discord, Teams, Gmail …) als Tabs in einer App.</p>
+<ul>
+<li>Verwendet die originalen Ferdium-Rezepte (Ungelesen-Zähler, Benachrichtigungen, Dark Mode)</li>
+<li>Optional: Anmeldung am Ferdium-Server (api.ferdium.org oder selbst gehostet) und Abgleich der Dienste mit der Desktop-App</li>
+<li>Getrennte Sitzungen je Dienst – auch mehrere Konten desselben Dienstes</li>
+<li>Ruhezustand für selten genutzte Dienste spart Speicher und Akku</li>
+<li>Downloads, Datei-Upload, Kamera/Mikrofon auf Anfrage</li>
+</ul>
+<p>Hinweis: Die App zeigt die Webseiten der Dienste an und meldet Nachrichten nur, solange sie läuft (optional „Im Hintergrund aktiv halten“). Logins der installierten Einzel-Apps lassen sich nicht übernehmen; WhatsApp und Telegram werden per Code als zusätzliches Gerät verknüpft.</p>
