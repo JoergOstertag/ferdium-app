@@ -6,11 +6,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import io.github.ferdiumandroid.core.LoginHints
 
 /**
  * Optionaler Vordergrunddienst. Er tut selbst nichts, sorgt aber dafür, dass
@@ -22,14 +26,51 @@ class KeepAliveService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** Beendet den Dienst, sobald weder Dauerbetrieb noch eine Anmeldung ihn braucht. */
+    private val stopCheck = object : Runnable {
+        override fun run() {
+            val now = SystemClock.elapsedRealtime()
+            if (LoginHints.keepAliveNeeded(FerdiumApp.instance.settings.keepAlive, now, loginUntil)) {
+                handler.postDelayed(this, (loginUntil - now).coerceIn(1_000, LoginHints.LOGIN_KEEPALIVE_MS))
+            } else {
+                stopSelf()
+            }
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NOTIFICATION_ID, build(this, FerdiumApp.instance.totalUnread()), type)
+        // Nur vorübergehend (Anmeldung)? Dann Ende einplanen. Nach einem Neustart
+        // durch START_STICKY ist loginUntil 0 → ohne Dauerbetrieb sofort Schluss.
+        handler.removeCallbacks(stopCheck)
+        if (!FerdiumApp.instance.settings.keepAlive) handler.post(stopCheck)
         return START_STICKY
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(stopCheck)
+        super.onDestroy()
     }
 
     companion object {
         private const val NOTIFICATION_ID = 1
+
+        /** Ende der vorübergehenden Laufzeit für eine Anmeldung (`elapsedRealtime`). */
+        @Volatile
+        private var loginUntil = 0L
+
+        /**
+         * Hält die App für [LoginHints.LOGIN_KEEPALIVE_MS] wach, während man in
+         * der Ziel-App (WhatsApp, Telegram) den Code eingibt. Nur aus dem
+         * Vordergrund aufrufen (Startbeschränkung für Vordergrunddienste).
+         */
+        fun startForLogin(ctx: Context) {
+            loginUntil = SystemClock.elapsedRealtime() + LoginHints.LOGIN_KEEPALIVE_MS
+            start(ctx)
+        }
 
         fun start(ctx: Context) {
             runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, KeepAliveService::class.java)) }

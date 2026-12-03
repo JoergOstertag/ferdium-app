@@ -32,6 +32,7 @@ import androidx.webkit.WebViewFeature
 import io.github.ferdiumandroid.core.Badge
 import io.github.ferdiumandroid.core.DarkMode
 import io.github.ferdiumandroid.core.Downloads
+import io.github.ferdiumandroid.core.LinkAction
 import io.github.ferdiumandroid.core.LinkPolicy
 import io.github.ferdiumandroid.core.Profiles
 import io.github.ferdiumandroid.core.RecipeConfig
@@ -46,6 +47,9 @@ interface HostCallbacks {
     fun showPopup(host: ServiceHost, popup: WebView)
     fun closePopup(popup: WebView)
     fun onRendererGone(host: ServiceHost)
+
+    /** Die Seite wollte ohne Antippen eine andere App öffnen (siehe [LinkAction.BLOCKED_APP_LINK]). */
+    fun onAppLinkBlocked(host: ServiceHost, url: String)
 }
 
 /**
@@ -212,11 +216,13 @@ class ServiceHost(
             if (!request.isForMainFrame) return false
             val target = request.url.toString()
             // Server-Weiterleitungen (isRedirect) bleiben im Dienst, nur echte Klicks gehen raus.
-            if (LinkPolicy.shouldOpenExternally(url, target, request.isRedirect)) {
-                openExternal(target)
-                return true
+            // Links in andere Apps (slack://, msteams: …) nur nach Antippen – sonst
+            // springt man bei installierter Ziel-App mitten im Login in diese.
+            return when (LinkPolicy.decide(url, target, request.isRedirect, request.hasGesture())) {
+                LinkAction.STAY -> false
+                LinkAction.EXTERNAL -> { openExternal(target); true }
+                LinkAction.BLOCKED_APP_LINK -> { appLinkBlocked(target); true }
             }
-            return false
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -240,7 +246,7 @@ class ServiceHost(
         }
 
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
-            val popup = createPopup()
+            val popup = createPopup(isUserGesture)
             (resultMsg.obj as WebView.WebViewTransport).webView = popup
             resultMsg.sendToTarget()
             return true
@@ -256,7 +262,7 @@ class ServiceHost(
      * `window.open`/`target=_blank`: Ein unsichtbares Popup fängt die erste URL ab.
      * Externe Ziele → System-Browser; interne (z. B. OAuth-Login) → Popup-Dialog.
      */
-    private fun createPopup(): WebView {
+    private fun createPopup(isUserGesture: Boolean): WebView {
         val popup = WebView(contextWrapper)
         if (usesProfile) WebViewCompat.setProfile(popup, profileName) // gleiches Profil wie Opener: Pflicht
         popup.settings.javaScriptEnabled = true
@@ -265,7 +271,18 @@ class ServiceHost(
         var decided = false
         popup.webViewClient = object : WebViewClient() {
             fun decide(target: String): Boolean {
-                if (decided || !(target.startsWith("http://") || target.startsWith("https://"))) return false
+                if (decided) return false
+                if (!(target.startsWith("http://") || target.startsWith("https://"))) {
+                    // window.open("slack://…") u. Ä.: gleiche Regel wie im Haupt-Frame,
+                    // Geste aus onCreateWindow. about:blank & Co. bleiben unbeachtet.
+                    val action = LinkPolicy.decide(url, target, hasGesture = isUserGesture)
+                    if (action == LinkAction.STAY) return false
+                    decided = true
+                    if (action == LinkAction.EXTERNAL) openExternal(target) else appLinkBlocked(target)
+                    popup.stopLoading()
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { popup.destroy() }
+                    return true
+                }
                 decided = true
                 return if (LinkPolicy.shouldOpenExternally(url, target)) {
                     openExternal(target)
@@ -312,6 +329,12 @@ class ServiceHost(
         // Kein Hinweis, wenn man den Dienst gerade ohnehin vor Augen hat.
         if (app.foregroundServiceId == service.id) return
         Notifications.showMessage(app, service, title, body, tag)
+    }
+
+    /** Blockierten App-Link melden; ohne Activity (Hintergrund) nur protokollieren. */
+    private fun appLinkBlocked(target: String) {
+        Log.i(TAG, "${service.name}: App-Link ohne Antippen blockiert (${target.substringBefore(':')}:)")
+        callbacks?.onAppLinkBlocked(this, target)
     }
 
     fun openExternal(target: String?) {

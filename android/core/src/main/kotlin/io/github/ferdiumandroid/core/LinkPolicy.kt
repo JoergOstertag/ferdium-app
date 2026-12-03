@@ -2,6 +2,21 @@ package io.github.ferdiumandroid.core
 
 import java.net.URI
 
+/** Ergebnis von [LinkPolicy.decide]. */
+enum class LinkAction {
+    /** In der WebView des Dienstes bleiben. */
+    STAY,
+
+    /** An Android übergeben (Browser bzw. zuständige App). */
+    EXTERNAL,
+
+    /**
+     * Die Seite will ohne Antippen eine andere App öffnen (`slack://`,
+     * `msteams:`, `intent://` …) → nicht ausführen, nur nachfragen.
+     */
+    BLOCKED_APP_LINK,
+}
+
 /**
  * Entscheidet, ob ein angeklickter Link im Dienst bleibt oder im
  * System-Browser geöffnet wird – das Gegenstück zu Ferdiums Verhalten,
@@ -36,7 +51,7 @@ object LinkPolicy {
         val scheme = target.scheme?.lowercase() ?: return true
         // Nicht-Web-Schemata (mailto:, tel:, intent:, …) an Android übergeben;
         // seiteninterne Schemata bleiben in der WebView.
-        if (scheme != "http" && scheme != "https") return scheme !in setOf("about", "blob", "data", "javascript")
+        if (scheme != "http" && scheme != "https") return scheme !in IN_PAGE
         if (isRedirect) return false
         val targetHost = target.host?.lowercase() ?: return true
         val serviceHost = runCatching { URI(serviceUrl).host?.lowercase() }.getOrNull() ?: return true
@@ -44,6 +59,31 @@ object LinkPolicy {
         if (sameSite(targetHost, serviceHost)) return false
         if (LOGIN_HOSTS.any { targetHost == it || targetHost.endsWith(".$it") }) return false
         return true
+    }
+
+    /** Schemata, die nur innerhalb der Seite Sinn ergeben und in der WebView bleiben. */
+    private val IN_PAGE = setOf("about", "blob", "data", "javascript")
+
+    /**
+     * Wie [shouldOpenExternally], unterscheidet aber Links in andere Apps.
+     *
+     * Hintergrund (gleichzeitig installierte Ziel-App): Viele Dienste versuchen
+     * beim Laden bzw. nach dem Login von selbst ihre App zu starten – Teams
+     * (`msteams:`), Slack (`slack://` auf `/ssb/redirect`), Zoom, WhatsApp
+     * (`intent://` in der Mobil-Ansicht). Am Desktop läuft das ins Leere; auf
+     * dem Handy ist die App aber installiert, und man landet mitten in der
+     * Anmeldung in der Ziel-App statt in diesem Tab. Deshalb gehen Nicht-Web-
+     * Schemata nur bei einer Nutzergeste ([hasGesture]) hinaus, sonst
+     * [LinkAction.BLOCKED_APP_LINK].
+     */
+    fun decide(serviceUrl: String, targetUrl: String, isRedirect: Boolean = false, hasGesture: Boolean = true): LinkAction {
+        val scheme = runCatching { URI(targetUrl).scheme?.lowercase() }.getOrNull()
+            ?: targetUrl.substringBefore(':', "").lowercase().takeIf { it.isNotEmpty() && ':' in targetUrl }
+        if (scheme != null && scheme != "http" && scheme != "https") {
+            if (scheme in IN_PAGE) return LinkAction.STAY
+            return if (hasGesture && isAllowedExternalUrl(targetUrl)) LinkAction.EXTERNAL else LinkAction.BLOCKED_APP_LINK
+        }
+        return if (shouldOpenExternally(serviceUrl, targetUrl, isRedirect)) LinkAction.EXTERNAL else LinkAction.STAY
     }
 
     /**

@@ -448,3 +448,37 @@ Prompt: "Weiter"
   73/73 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul
   (inkl. AndroidSVG): GitHub-Actions-Lauf 46988176155 (Commit f9f8d53) grün,
   Debug- und Release-APK gebaut. Gerätetest offen (TODO 30).
+
+## 2026-12-03 09:28 – Logik-Check: Anmeldung bei installierter Ziel-App
+Prompt: "prüfe noch mal ob die registrierung logisch auch auf einem Smartphone funktioniert auf dem die Ziel App und usere gleichzeitig installiert ist." – Nachtrag: "Evtl. kann man die Ziel App auch direkt ansteuern/auslesen um das aufschalten auf den bestehenden Account zu vereinfachen"
+
+Gefundene Probleme und Ursachen:
+- **Sprung in die Ziel-App mitten in der Anmeldung:** Nicht-Web-Schemata
+  (`slack://`, `msteams:`, `intent://`) gingen IMMER an Android – auch wenn
+  die Seite sie von selbst aufruft (Teams-Launcher, Slack `/ssb/redirect`
+  nach dem Login). Am Desktop läuft das ins Leere, auf dem Handy öffnet die
+  installierte App. Behoben: `LinkPolicy.decide` lässt solche Links nur bei
+  Nutzergeste hinaus (`WebResourceRequest.hasGesture`, bei Popups
+  `isUserGesture` aus `onCreateWindow`); sonst Hinweis mit „Öffnen“.
+  Nebenbei: `window.open("slack://…")` hinterließ vorher eine unsichtbare
+  Popup-WebView – jetzt entschieden und zerstört.
+- **Einfrieren während der Code-Eingabe:** Beim Wechsel zu WhatsApp, um den
+  Code einzugeben, liegt diese App im Hintergrund; Android friert solche Apps
+  ab 12/14 nach Sekunden ein (Cached-App-Freezer), der WebView-Renderer
+  gehört dazu. WhatsApp Web muss die Verknüpfung aber genau dann
+  abschließen. Behoben: Nach dem Hinzufügen von WhatsApp/Telegram läuft der
+  Vordergrunddienst 10 Min. (`KeepAliveService.startForLogin`, beendet sich
+  selbst, wenn Dauerbetrieb aus ist; nach Prozess-Neustart sofort).
+- Hinweistext WhatsApp: Tipp „geteilter Bildschirm“.
+
+Zum Nachtrag (Ziel-App ansteuern/auslesen):
+- Auslesen geht nicht (App-Sandbox; Sitzungsschlüssel von WhatsApp/Telegram
+  sind zudem an das Gerät gebunden). Fernsteuern ginge nur per
+  Bedienungshilfe-Dienst – Sicherheitsrisiko, bei Google Play für diesen
+  Zweck unzulässig → bewusst nicht.
+- Umgesetzt ist das Mögliche: Hinweis mit „App öffnen“ (Start-Intent der
+  installierten Ziel-App; `<queries>` für WhatsApp, WhatsApp Business,
+  Telegram, Telegram (Web-APK), Telegram X). Direkt in „Verknüpfte Geräte“
+  springen geht nicht – WhatsApp bietet dafür keinen öffentlichen Link.
+- Tests: neu `SamePhoneLoginTest` (4) → 77 Kotlin-Tests; Node 18 unverändert.
+- README (Anmeldung), TODO: Prüfpunkt 31.
