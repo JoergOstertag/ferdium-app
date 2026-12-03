@@ -482,3 +482,7 @@ Zum Nachtrag (Ziel-App ansteuern/auslesen):
   springen geht nicht – WhatsApp bietet dafür keinen öffentlichen Link.
 - Tests: neu `SamePhoneLoginTest` (4) → 77 Kotlin-Tests; Node 18 unverändert.
 - README (Anmeldung), TODO: Prüfpunkt 31.
+- Verifikation in der Cloud-Sitzung (JDK 21): `scripts/test-core-offline.sh`
+  77/77 grün, `node --test js-tests/shim.test.mjs` 18/18 grün. App-Modul:
+  GitHub-Actions-Lauf 47076329736 (Commit c2eb520) grün, Debug- und
+  Release-APK gebaut. Gerätetest offen (TODO 31).
