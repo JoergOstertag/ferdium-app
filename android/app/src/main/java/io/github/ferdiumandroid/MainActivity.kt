@@ -27,11 +27,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import io.github.ferdiumandroid.core.Badges
 import io.github.ferdiumandroid.core.FerdiumApi
 import io.github.ferdiumandroid.core.FerdiumApiException
 import io.github.ferdiumandroid.core.Hibernation
+import io.github.ferdiumandroid.core.LoginHints
 import io.github.ferdiumandroid.core.ServiceConfig
 import io.github.ferdiumandroid.core.ServiceMerge
 import kotlinx.coroutines.Dispatchers
@@ -355,6 +357,32 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
         app.settings.saveServices(ServiceMerge.sortForDisplay(app.settings.loadServices() + service))
         currentId = service.id
         reloadServices()
+        offerLoginHelp(service)
+    }
+
+    /**
+     * Anmeldung per Code aus der Ziel-App auf demselben Handy (WhatsApp, Telegram):
+     * App vorübergehend wach halten (sonst friert Android sie ein, während man in
+     * der Ziel-App den Code eingibt) und einen Knopf zum Öffnen der Ziel-App zeigen.
+     * Mehr geht nicht: Daten anderer Apps lesen oder sie fernsteuern lässt Android nicht zu.
+     */
+    private fun offerLoginHelp(service: ServiceConfig) {
+        val hint = LoginHints.forRecipe(service.recipeId) ?: return
+        val launch = LoginHints.nativeApps(hint).firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) } ?: return
+        if (!app.settings.keepAlive) KeepAliveService.startForLogin(this)
+        Snackbar.make(container, R.string.login_help, Snackbar.LENGTH_INDEFINITE)
+            .setAction(R.string.login_open_app) {
+                runCatching { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            .show()
+    }
+
+    override fun onAppLinkBlocked(host: ServiceHost, url: String) {
+        // Nur für den sichtbaren Dienst nachfragen; Hintergrund-Tabs nicht stören.
+        if (host.service.id != currentId || isFinishing) return
+        Snackbar.make(container, getString(R.string.app_link_blocked, host.service.name), Snackbar.LENGTH_LONG)
+            .setAction(R.string.app_link_open) { host.openExternal(url) }
+            .show()
     }
 
     fun removeService(service: ServiceConfig) {

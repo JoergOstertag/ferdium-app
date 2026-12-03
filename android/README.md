@@ -131,6 +131,23 @@ eine Veröffentlichung (z. B. F-Droid/Play) in `app/build.gradle.kts` eine eigen
   Hinweis. WhatsApp: in der Webseite „Mit Telefonnummer verknüpfen“, den Code
   in der WhatsApp-App unter Verknüpfte Geräte eingeben. Telegram: Anmeldung
   per Telefonnummer, der Code kommt in der Telegram-App an.
+- **Ziel-App auf demselben Handy installiert** (Logik-Check 2026-12-03):
+  - Nach dem Hinzufügen von WhatsApp/Telegram bleibt die App 10 Minuten per
+    Vordergrunddienst wach. Sonst friert Android sie ein, sobald man zur
+    Ziel-App wechselt (ab Android 12/14 nach wenigen Sekunden), und WhatsApp
+    Web könnte die Verknüpfung nicht abschließen. Ein Hinweis unten bietet
+    „App öffnen“ an. Noch sicherer: geteilter Bildschirm.
+  - Die Ziel-App lässt sich nur **öffnen**, nicht auslesen oder fernsteuern:
+    Android trennt die Daten der Apps; ein Bedienungshilfe-Dienst könnte
+    zwar fremde Bildschirme lesen, ist aber ein Sicherheitsrisiko und für
+    diesen Zweck bei Google Play nicht zulässig. Bewusst nicht umgesetzt.
+  - Viele Dienste starten von selbst ihre App (Teams `msteams:`, Slack
+    `slack://` nach dem Login, Zoom, WhatsApp in der Mobil-Ansicht). Solche
+    Links ohne Antippen werden abgefangen; ein Hinweis fragt „Öffnen?“.
+    Sonst landete man mitten in der Anmeldung in der Ziel-App.
+  - Anmelde-Links per E-Mail (Slack „Magic Link“) öffnen sich im Browser
+    bzw. in der Ziel-App, nicht hier → Passwort oder Code-Anmeldung wählen.
+    QR-Anmeldungen (Discord, WhatsApp) gehen auf demselben Handy nicht.
 - **Passwort-Manager:** Die WebView unterstützt das Autofill-Framework von
   Android (ab 8.0); Google-Passwortmanager, Bitwarden & Co. können
   Login-Formulare ausfüllen. Auf dem Gerät noch ungeprüft (`TODO.md`, 18).

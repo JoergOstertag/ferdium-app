@@ -17,6 +17,16 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- Paketsichtbarkeit (Android 11+): nur die Ziel-Apps, die zur Anmeldung
+         per Code geöffnet werden („App öffnen“, siehe LoginHints.nativeApps). -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="org.thunderdog.challegram" />
+    </queries>
+
     <application
         android:name=".FerdiumApp"
         android:allowBackup="false"

@@ -21,6 +21,32 @@ enum class LoginHint {
 }
 
 object LoginHints {
+    /**
+     * So lange hält die App nach dem Hinzufügen eines solchen Dienstes den
+     * Vordergrunddienst, auch wenn „Im Hintergrund aktiv halten“ aus ist:
+     * Während man in der Ziel-App den Code eingibt, liegt diese App im
+     * Hintergrund, und Android friert Hintergrund-Apps nach wenigen Sekunden
+     * ein (Cached-App-Freezer ab Android 12/14). WhatsApp Web muss die
+     * Verknüpfung aber in genau diesem Moment abschließen.
+     */
+    const val LOGIN_KEEPALIVE_MS: Long = 10 * 60 * 1000
+
+    /**
+     * Paketnamen der Ziel-Apps, die zur Anmeldung geöffnet werden können
+     * (nur Öffnen – lesen oder fernsteuern lässt Android nicht zu).
+     */
+    fun nativeApps(hint: LoginHint): List<String> = when (hint) {
+        LoginHint.WHATSAPP_PHONE_LINK -> listOf("com.whatsapp", "com.whatsapp.w4b")
+        LoginHint.TELEGRAM_PHONE_CODE -> listOf("org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram")
+        LoginHint.GOOGLE_EMBEDDED_LOGIN -> emptyList()
+    }
+
+    /**
+     * Braucht es den Vordergrunddienst noch? Dauerhaft eingeschaltet → ja;
+     * sonst nur bis [untilMs] (vorübergehend für die Anmeldung).
+     */
+    fun keepAliveNeeded(permanent: Boolean, nowMs: Long, untilMs: Long): Boolean = permanent || nowMs < untilMs
+
     private val GOOGLE_IDS = setOf("gmail", "hangoutschat", "youtube", "youtube-music")
 
     fun forRecipe(recipeId: String): LoginHint? {

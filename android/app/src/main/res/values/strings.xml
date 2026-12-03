@@ -40,9 +40,13 @@
     <string name="error_recipe_id">Ungültige Rezept-ID</string>
     <string name="loading_recipe">Rezept wird geladen …</string>
     <string name="hint_name">Name</string>
-    <string name="hint_login_whatsapp">Anmeldung auf diesem Handy: In der WhatsApp-Webseite „Mit Telefonnummer verknüpfen“ wählen und den angezeigten Code in der WhatsApp-App unter Einstellungen → Verknüpfte Geräte → Gerät hinzufügen eingeben. Einen QR-Code auf dem eigenen Bildschirm kann das Handy nicht scannen.</string>
+    <string name="hint_login_whatsapp">Anmeldung auf diesem Handy: In der WhatsApp-Webseite „Mit Telefonnummer verknüpfen“ wählen und den angezeigten Code in der WhatsApp-App unter Einstellungen → Verknüpfte Geräte → Gerät hinzufügen eingeben. Einen QR-Code auf dem eigenen Bildschirm kann das Handy nicht scannen. Tipp: Geteilter Bildschirm (beide Apps nebeneinander) – dann bleibt die Webseite sichtbar, während du den Code eingibst.</string>
     <string name="hint_login_telegram">Anmeldung auf diesem Handy: „Mit Telefonnummer anmelden“ wählen; der Bestätigungscode kommt in der Telegram-App an.</string>
     <string name="hint_login_google">Google lehnt Anmeldungen in eingebetteten Ansichten teils ab („Dieser Browser ist nicht sicher“). Desktop-Ansicht eingeschaltet lassen; erscheint die Meldung trotzdem, ist der Dienst in dieser App derzeit nicht nutzbar.</string>
+    <string name="login_help">Code in der App eingeben – diese App bleibt solange wach.</string>
+    <string name="login_open_app">App öffnen</string>
+    <string name="app_link_blocked">„%1$s“ wollte eine andere App öffnen</string>
+    <string name="app_link_open">Öffnen</string>
     <string name="hint_team">Team-ID</string>
     <string name="hint_custom_url">Adresse (z. B. https://chat.firma.de)</string>
     <string name="desktop_mode">Desktop-Ansicht (empfohlen)</string>

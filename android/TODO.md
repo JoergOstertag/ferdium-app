@@ -31,6 +31,7 @@ Handy (echtes Gerät):
 28. Dark Mode: Umschalten, Rezept-Design, algorithmisches Abdunkeln
 29. Ruhezustand: Laden beim Öffnen, Einschlafen nach 5 Min., Login bleibt
 30. Dienst-Icons in den Tabs (Rezept-SVG, eigenes Icon, Favicon)
+31. Anmeldung bei gleichzeitig installierter Ziel-App
 
 ## Funktionen
 
@@ -129,3 +130,11 @@ Handy (echtes Gerät):
       Dienste zeigen ein blasses Icon, nach dem Aufwecken wieder kräftig;
       (e) Flugmodus, App neu starten → Icons kommen aus dem Cache;
       (f) viele Dienste: Tab-Leiste bleibt bedienbar (Breite mit Icon + Name).
+- [ ] 31. Anmeldung mit installierter Ziel-App (2026-12-03): (a) WhatsApp
+      hinzufügen, „Mit Telefonnummer verknüpfen“, Hinweis „App öffnen“ →
+      WhatsApp, Code eingeben, zurück: verknüpft? Benachrichtigung „aktiv“
+      verschwindet nach 10 Min. (wenn Dauerbetrieb aus); (b) dasselbe im
+      geteilten Bildschirm; (c) Teams und Slack bei installierter App
+      anmelden: kein Sprung in die Ziel-App, stattdessen Hinweis „wollte eine
+      andere App öffnen“; (d) bewusst angetippter `mailto:`/`tel:`-Link geht
+      weiterhin raus; (e) Telegram: Code aus der Telegram-App, Anmeldung klappt.
