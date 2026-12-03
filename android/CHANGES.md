@@ -512,3 +512,8 @@ Prompt: "weiter mit den TODO"
   Changelog zum versionCode) → Node 20; CI führt jetzt alle
   `js-tests/*.test.mjs` aus. Kotlin 77 unverändert.
 - README (APK bauen), TODO: 13 auf „Secrets fehlen“, Prüfpunkt 32.
+- Verifikation: `scripts/test-core-offline.sh` 77/77, `node --test
+  js-tests/*.test.mjs` 20/20 grün. GitHub-Actions-Lauf 47160420196 (Commit
+  9c82ad6) grün; „Signatur prüfen“ zeigt `CN=Wegwerf-Schluessel CI` – die
+  Release-signingConfig aus den Umgebungsvariablen greift also (nicht der
+  Debug-Schlüssel). Release-Schritt mangels Secret korrekt übersprungen.
