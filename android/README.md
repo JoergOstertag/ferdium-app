@@ -177,6 +177,14 @@ F-Droid- und GitHub-APK lassen sich daher nicht gegenseitig aktualisieren.
   - Anmelde-Links per E-Mail (Slack „Magic Link“) öffnen sich im Browser
     bzw. in der Ziel-App, nicht hier → Passwort oder Code-Anmeldung wählen.
     QR-Anmeldungen (Discord, WhatsApp) gehen auf demselben Handy nicht.
+  - QR-Code doch nötig? Per Mail o. Ä. weiterreichen ist meist zu langsam:
+    Die Codes gelten nur Sekunden bis wenige Minuten und wechseln ständig.
+    Was geht: den Handy-Bildschirm **live** auf PC/Fernseher übertragen
+    (Android „Bildschirm übertragen“/Smart View, Windows „Projizieren auf
+    diesen PC“, scrcpy per USB) und den Code dort mit der Ziel-App scannen.
+    Oder ein Bildschirmfoto in Sekunden an den PC schicken (z. B. Quick
+    Share) – nur bei Diensten mit länger gültigem Code. Ein QR-Code ist ein
+    Anmelde-Schlüssel: nicht in Mails liegen lassen.
 - **Passwort-Manager:** Die WebView unterstützt das Autofill-Framework von
   Android (ab 8.0); Google-Passwortmanager, Bitwarden & Co. können
   Login-Formulare ausfüllen. Auf dem Gerät noch ungeprüft (`TODO.md`, 18).

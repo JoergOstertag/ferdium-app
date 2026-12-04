@@ -517,3 +517,15 @@ Prompt: "weiter mit den TODO"
   9c82ad6) grün; „Signatur prüfen“ zeigt `CN=Wegwerf-Schluessel CI` – die
   Release-signingConfig aus den Umgebungsvariablen greift also (nicht der
   Debug-Schlüssel). Release-Schritt mangels Secret korrekt übersprungen.
+
+## 2026-12-04 21:09 – Frage: QR-Anmeldung über Mail/PC
+Prompt: "könnte man das registrieren mit den QR Codes auch über den Umweg einer mail (oder anderer Weg teilen) erledigen die dann an einem PC dargestellt und von der entsprechenden APP gescannt wird?"
+
+- Bewertung statt Code: Mail ist zu langsam (QR-Codes gelten nur Sekunden bis
+  wenige Minuten und wechseln). Empfohlen: Bildschirm live auf PC/TV übertragen
+  und dort scannen; Bildschirmfoto per schnellem Kanal nur als Notlösung.
+  Den Telegram-QR (`tg://login?token=…`) direkt an die Telegram-App auf
+  demselben Handy zu geben, ist laut Telegram-Doku nicht vorgesehen und
+  nicht belegt → nicht umgesetzt.
+- README (Anmeldung) ergänzt.
+
