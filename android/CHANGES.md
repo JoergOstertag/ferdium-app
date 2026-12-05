@@ -529,3 +529,37 @@ Prompt: "könnte man das registrieren mit den QR Codes auch über den Umweg eine
   nicht belegt → nicht umgesetzt.
 - README (Anmeldung) ergänzt.
 
+## 2026-12-05 01:20 – Bildschirmfoto teilen/speichern, QR-Code direkt öffnen
+Prompt: "Baue das Screenshoten und sharen über andere Messenger oder dadeisystem ein" – Nachtrag: "Recherchiere weiter ob dir zusätzlich noch bessere oder einfacher zu bedienende Möglichkeiten einfallen"
+
+- Menü „Bildschirmfoto / QR-Code“: nimmt den sichtbaren Dienst per
+  `PixelCopy` auf (nicht `View.draw`: WhatsApp zeichnet den QR-Code in ein
+  `<canvas>`, das bei hardwarebeschleunigter WebView sonst leer bleiben
+  kann). Aufnahme vor dem Dialog, damit er nicht mit im Bild ist.
+- Teilen über das Android-Teilen-Menü (Messenger, Mail, Quick Share):
+  FileProvider, nur `cache/shared/` freigegeben, Bilder älter als 1 Stunde
+  werden beim nächsten Teilen gelöscht (enthalten Chats/Anmeldecodes).
+  Speichern: Android 10+ unter „Bilder/Ferdium“ (MediaStore, ohne
+  Berechtigung), Android 8/9 im App-Bilderordner.
+- Ergebnis der Recherche, umgesetzt: **QR-Code direkt öffnen**. Laut
+  Discord-Hilfe führt das Scannen des Login-QR mit jeder Kamera-App in die
+  Discord-App zur Bestätigung – der Code ist also ein Link. Die App sucht
+  deshalb im Bildschirmfoto mit ZXing (core, Apache-2.0) nach einem QR-Code;
+  ist er ein http(s)- oder App-Link, bietet sie „Direkt öffnen“ an (über
+  `openExternal`, mit Schema-Prüfung). Kein zweiter Bildschirm nötig.
+  Telegram (`tg://login?token=…`) wird ebenfalls angeboten; ob die
+  Telegram-App das auf demselben Handy annimmt, ist laut Doku nicht
+  vorgesehen und offen (Prüfpunkt 33b). WhatsApp-QR enthält nur
+  Schlüsseldaten → bleibt bei Teilen/Bildschirm übertragen bzw. Code-Login.
+- Geprüft und verworfen: QR aus der Galerie in der Ziel-App einlesen
+  (WhatsApp/Telegram bieten das im Verknüpfen-Dialog nicht an, laut
+  Telegram-Bugtracker nur als Wunsch); Microsoft Phone Link spiegelt den
+  Bildschirm nicht auf allen Geräten → scrcpy/Smart View bleiben die
+  verlässliche Live-Variante.
+- `core/QrCodes.kt` (decode inkl. invertierter Codes, `actionFor`),
+  `core/Screenshots.kt` (Dateiname, Aufräumregel), `app/ScreenshotHelper.kt`.
+  ZXing 3.5.3 (SHA-1 gegen Maven Central geprüft); Offline-Testskript nimmt
+  es aus dem Gradle-Cache oder `ZXING_JAR`.
+- Tests: neu `QrCodesTest` (4), `ScreenshotsTest` (2) → 83 Kotlin-Tests.
+- README (Anmeldung, Projektaufbau, Lizenz), TODO: Prüfpunkt 33.
+

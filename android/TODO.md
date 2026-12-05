@@ -33,6 +33,7 @@ Handy (echtes Gerät):
 30. Dienst-Icons in den Tabs (Rezept-SVG, eigenes Icon, Favicon)
 31. Anmeldung bei gleichzeitig installierter Ziel-App
 32. Signierschlüssel als GitHub-Secrets anlegen, Update-Installation prüfen
+33. Bildschirmfoto / QR-Code: Direkt öffnen, Teilen, Speichern
 
 ## Funktionen
 
@@ -148,3 +149,12 @@ Handy (echtes Gerät):
       der festen Adresse auf dem Handy laden – EINMAL die alte Version
       deinstallieren; (c) nach dem nächsten Build erneut laden: installiert
       sich als Update, Anmeldungen bleiben.
+- [ ] 33. Menü → Bildschirmfoto / QR-Code auf dem Gerät: (a) Discord-Login
+      (Desktop-Ansicht) → „QR-Code erkannt“ → „Direkt öffnen
+      (discord.com)“ öffnet die Discord-App mit der Login-Bestätigung?
+      (b) Telegram Web, „Log in by QR Code“ → „Direkt öffnen (tg:)“: nimmt
+      die Telegram-App den Link an? (laut Doku nicht vorgesehen – Ergebnis
+      notieren); (c) WhatsApp-QR: wird erkannt, aber ohne „Direkt öffnen“;
+      „Teilen“ an Telegram/Signal am PC, dort mit WhatsApp scannen – reicht
+      die Zeit? (d) QR-Code im Bild sichtbar (nicht schwarz, PixelCopy);
+      (e) „In Bilder speichern“ → Galerie, Ordner Ferdium.
