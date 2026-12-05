@@ -563,3 +563,7 @@ Prompt: "Baue das Screenshoten und sharen über andere Messenger oder dadeisyste
 - Tests: neu `QrCodesTest` (4), `ScreenshotsTest` (2) → 83 Kotlin-Tests.
 - README (Anmeldung, Projektaufbau, Lizenz), TODO: Prüfpunkt 33.
 
+- Verifikation: `scripts/test-core-offline.sh` 83/83, `node --test
+  js-tests/*.test.mjs` 20/20 grün. GitHub-Actions-Läufe 47460371829 (Commit
+  ed66eb1, Teilen/Speichern) und 47460731398 (Commit b320dfa, QR-Erkennung
+  inkl. ZXing im Release-Build mit R8) grün. Gerätetest offen (TODO 33).
