@@ -119,7 +119,8 @@ node --test js-tests/*.test.mjs     # JS-Rezept-Laufzeit + F-Droid-Metadaten
 ```
 Ohne Internet und ohne Android-SDK lässt sich die Kern-Logik mit
 `scripts/test-core-offline.sh` testen (nutzt den Kotlin-Compiler einer lokalen
-Gradle-Installation).
+Gradle-Installation; das ZXing-JAR kommt aus dem Gradle-Cache oder per
+`ZXING_JAR=/pfad/core-3.5.3.jar`).
 
 **F-Droid:** Beschreibungen und Änderungshinweise liegen im fastlane-Format
 unter `fastlane/metadata/android/` (de-DE, en-US), die Vorlage für
@@ -177,6 +178,15 @@ F-Droid- und GitHub-APK lassen sich daher nicht gegenseitig aktualisieren.
   - Anmelde-Links per E-Mail (Slack „Magic Link“) öffnen sich im Browser
     bzw. in der Ziel-App, nicht hier → Passwort oder Code-Anmeldung wählen.
     QR-Anmeldungen (Discord, WhatsApp) gehen auf demselben Handy nicht.
+  - **Menü → Bildschirmfoto / QR-Code** (einfachster Weg): Die App sucht im
+    sichtbaren Dienst einen QR-Code. Ist er ein Link (z. B. Discord-Login,
+    `https://discord.com/ra/…`), öffnet „Direkt öffnen“ die Ziel-App zur
+    Bestätigung – ganz ohne Kamera und zweiten Bildschirm. Sonst (WhatsApp:
+    nur Schlüsseldaten, nur per Kamera) „Teilen“ an einen Messenger, der am
+    PC offen ist (Telegram „Gespeicherte Nachrichten“, Signal „Notiz an
+    mich“, Quick Share, Mail …) und dort zügig scannen, oder „In Bilder
+    speichern“. Geteilte Bilder werden nach einer Stunde aus dem App-Cache
+    gelöscht; die Nachricht im Messenger danach selbst löschen.
   - QR-Code doch nötig? Per Mail o. Ä. weiterreichen ist meist zu langsam:
     Die Codes gelten nur Sekunden bis wenige Minuten und wechseln ständig.
     Was geht: den Handy-Bildschirm **live** auf PC/Fernseher übertragen
@@ -211,6 +221,8 @@ core/   Reines Kotlin (JVM), ohne Android testbar
   Profiles.kt       Profilnamen je Dienst, Aufräumen verwaister Profile
   DarkMode.kt       Dark-Mode-Strategie (Rezept-Handler, darkmode.css, algorithmisch)
   Hibernation.kt    Ruhezustand: wann laden, wann schlafen legen
+  QrCodes.kt        QR-Code im Bildschirmfoto finden (ZXing), Link oder Daten?
+  Screenshots.kt    Dateiname, Aufräumen geteilter Bildschirmfotos
   ServiceIcons.kt   Tab-Icon: Auswahl (Favicon, eigenes, Rezept) und Dateicache
   Downloads.kt + resources/ferdium-download.js
                     blob:/data:-Downloads: Skript, Dateinamen, Größenlimit
@@ -222,6 +234,7 @@ app/    Android-App
   ServiceHost.kt    eine WebView je Dienst (Profil, Shim, Popups, Downloads)
   FerdiumJsBridge.kt  window.FerdiumNative für die Rezepte
   RecipeRepository.kt Android-Hülle um core/RecipeStore (Speicherort, Einstellungen)
+  ScreenshotHelper.kt Bildschirmfoto (PixelCopy), Teilen (FileProvider), Speichern
   IconLoader.kt     lädt/zeichnet Tab-Icons (PNG, Rezept-SVG via AndroidSVG)
   DownloadSaver.kt  speichert blob:-Downloads (MediaStore bzw. App-Ordner)
   Notifications.kt, KeepAliveService.kt, SettingsStore.kt, Dialogs.kt
@@ -278,4 +291,5 @@ Eigenständiges Projekt, nicht mit dem Ferdium-Team verbunden. Ferdium und die
 Rezepte stehen unter Apache-2.0 bzw. MIT; die Test-Fixtures in
 `js-tests/fixtures/` sind unveränderte Kopien aus `ferdium/ferdium-recipes`
 (MIT). Das App-Symbol ist ein eigenes, schlichtes Motiv.
-Rezept-Icons (SVG) zeichnet die Bibliothek AndroidSVG (Apache-2.0).
+Rezept-Icons (SVG) zeichnet die Bibliothek AndroidSVG (Apache-2.0), QR-Codes
+erkennt ZXing (Apache-2.0).

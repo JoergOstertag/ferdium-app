@@ -34,6 +34,9 @@ import io.github.ferdiumandroid.core.FerdiumApi
 import io.github.ferdiumandroid.core.FerdiumApiException
 import io.github.ferdiumandroid.core.Hibernation
 import io.github.ferdiumandroid.core.LoginHints
+import io.github.ferdiumandroid.core.QrAction
+import io.github.ferdiumandroid.core.QrCodes
+import io.github.ferdiumandroid.core.Screenshots
 import io.github.ferdiumandroid.core.ServiceConfig
 import io.github.ferdiumandroid.core.ServiceMerge
 import kotlinx.coroutines.Dispatchers
@@ -494,33 +497,63 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
     }
 
     /**
-     * Bildschirmfoto des sichtbaren Dienstes teilen oder speichern (z. B. um
-     * einen QR-Code an einen PC zu geben). Erst aufnehmen, DANN den Dialog
-     * zeigen – sonst wäre der Dialog selbst mit im Bild.
+     * Bildschirmfoto / QR-Code des sichtbaren Dienstes (Anmeldung auf demselben Handy).
+     *
+     * 1. Aufnehmen (PixelCopy) – VOR dem Dialog, sonst wäre er mit im Bild.
+     * 2. Im Hintergrund nach einem QR-Code suchen (ZXing, siehe core/QrCodes).
+     * 3. Auswahl: Ist der QR-Code ein Link (z. B. Discord-Login), ihn direkt
+     *    öffnen – die Ziel-App bestätigt dann ohne Kamera. Sonst Teilen
+     *    (Messenger, Mail, Quick Share → am PC anzeigen und scannen) oder
+     *    unter „Bilder“ speichern.
      */
     private fun screenshot() {
         val host = currentId?.let { app.hosts[it] } ?: return toast(getString(R.string.screenshot_failed))
         ScreenshotHelper.capture(this, host.webView) { bmp ->
             if (bmp == null || isFinishing) return@capture toast(getString(R.string.screenshot_failed))
-            val name = io.github.ferdiumandroid.core.Screenshots.fileName(host.service.name, System.currentTimeMillis())
-            androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle(R.string.action_screenshot)
-                .setMessage(R.string.screenshot_hint)
-                .setPositiveButton(R.string.screenshot_share) { _, _ ->
-                    lifecycleScope.launch {
-                        val intent = withContext(Dispatchers.IO) { runCatching { ScreenshotHelper.prepareShare(this@MainActivity, bmp, name) }.getOrNull() }
-                        if (intent == null) toast(getString(R.string.screenshot_failed))
-                        else runCatching { startActivity(intent) }.onFailure { toast(getString(R.string.no_app_for_link)) }
-                    }
+            val name = Screenshots.fileName(host.service.name, System.currentTimeMillis())
+            lifecycleScope.launch {
+                val qr = withContext(Dispatchers.Default) {
+                    runCatching {
+                        val px = IntArray(bmp.width * bmp.height)
+                        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                        QrCodes.decode(px, bmp.width, bmp.height)?.let { QrCodes.actionFor(it) }
+                    }.getOrNull()
                 }
-                .setNeutralButton(R.string.screenshot_save) { _, _ ->
-                    lifecycleScope.launch {
-                        val where = withContext(Dispatchers.IO) { runCatching { ScreenshotHelper.save(this@MainActivity, bmp, name) }.getOrNull() }
-                        toast(if (where != null) getString(R.string.screenshot_saved, where) else getString(R.string.screenshot_failed))
-                    }
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+                if (!isFinishing) showScreenshotChoices(host, bmp, name, qr)
+            }
+        }
+    }
+
+    private fun showScreenshotChoices(host: ServiceHost, bmp: android.graphics.Bitmap, name: String, qr: QrAction?) {
+        // Einträge als (Text, Aktion), damit Reihenfolge und Wirkung zusammen stehen.
+        val choices = buildList<Pair<String, () -> Unit>> {
+            (qr as? QrAction.OpenLink)?.let { link ->
+                // openExternal prüft das Schema und löst intent:-Links sicher auf.
+                add(getString(R.string.qr_open_link, link.label) to { host.openExternal(link.url) })
+            }
+            add(getString(R.string.screenshot_share) to { shareScreenshot(bmp, name) })
+            add(getString(R.string.screenshot_save) to { saveScreenshot(bmp, name) })
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(if (qr != null) R.string.qr_found else R.string.action_screenshot)
+            .setItems(choices.map { it.first }.toTypedArray()) { _, which -> choices[which].second() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun shareScreenshot(bmp: android.graphics.Bitmap, name: String) {
+        lifecycleScope.launch {
+            val intent = withContext(Dispatchers.IO) { runCatching { ScreenshotHelper.prepareShare(this@MainActivity, bmp, name) }.getOrNull() }
+            if (intent == null) return@launch toast(getString(R.string.screenshot_failed))
+            toast(getString(R.string.screenshot_hint))
+            runCatching { startActivity(intent) }.onFailure { toast(getString(R.string.no_app_for_link)) }
+        }
+    }
+
+    private fun saveScreenshot(bmp: android.graphics.Bitmap, name: String) {
+        lifecycleScope.launch {
+            val where = withContext(Dispatchers.IO) { runCatching { ScreenshotHelper.save(this@MainActivity, bmp, name) }.getOrNull() }
+            toast(if (where != null) getString(R.string.screenshot_saved, where) else getString(R.string.screenshot_failed))
         }
     }
 
