@@ -47,6 +47,12 @@
     <string name="login_open_app">App öffnen</string>
     <string name="app_link_blocked">„%1$s“ wollte eine andere App öffnen</string>
     <string name="app_link_open">Öffnen</string>
+    <string name="action_screenshot">Bildschirmfoto teilen/speichern</string>
+    <string name="screenshot_share">Teilen (Messenger, Mail, Quick Share …)</string>
+    <string name="screenshot_save">In „Bilder“ speichern</string>
+    <string name="screenshot_hint">Für QR-Codes: Bild an den PC schicken und dort mit der App auf diesem Handy scannen. Codes laufen nach Sekunden ab – zügig scannen, danach die Nachricht löschen.</string>
+    <string name="screenshot_failed">Bildschirmfoto fehlgeschlagen</string>
+    <string name="screenshot_saved">Gespeichert: %1$s</string>
     <string name="hint_team">Team-ID</string>
     <string name="hint_custom_url">Adresse (z. B. https://chat.firma.de)</string>
     <string name="desktop_mode">Desktop-Ansicht (empfohlen)</string>

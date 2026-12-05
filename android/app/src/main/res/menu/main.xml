@@ -10,6 +10,9 @@
         android:id="@+id/action_reload"
         android:title="@string/action_reload" />
     <item
+        android:id="@+id/action_screenshot"
+        android:title="@string/action_screenshot" />
+    <item
         android:id="@+id/action_account"
         android:title="@string/action_account" />
     <item

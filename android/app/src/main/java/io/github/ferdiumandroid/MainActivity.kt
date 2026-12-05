@@ -477,6 +477,7 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
         when (item.itemId) {
             R.id.action_add -> Dialogs.addService(this)
             R.id.action_reload -> currentId?.let { reloadService(it) }
+            R.id.action_screenshot -> screenshot()
             R.id.action_account -> Dialogs.account(this)
             R.id.action_hidden -> Dialogs.hiddenServices(this)
             R.id.action_keepalive -> {
@@ -490,6 +491,37 @@ class MainActivity : AppCompatActivity(), HostCallbacks {
             else -> return super.onOptionsItemSelected(item)
         }
         return true
+    }
+
+    /**
+     * Bildschirmfoto des sichtbaren Dienstes teilen oder speichern (z. B. um
+     * einen QR-Code an einen PC zu geben). Erst aufnehmen, DANN den Dialog
+     * zeigen – sonst wäre der Dialog selbst mit im Bild.
+     */
+    private fun screenshot() {
+        val host = currentId?.let { app.hosts[it] } ?: return toast(getString(R.string.screenshot_failed))
+        ScreenshotHelper.capture(this, host.webView) { bmp ->
+            if (bmp == null || isFinishing) return@capture toast(getString(R.string.screenshot_failed))
+            val name = io.github.ferdiumandroid.core.Screenshots.fileName(host.service.name, System.currentTimeMillis())
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.action_screenshot)
+                .setMessage(R.string.screenshot_hint)
+                .setPositiveButton(R.string.screenshot_share) { _, _ ->
+                    lifecycleScope.launch {
+                        val intent = withContext(Dispatchers.IO) { runCatching { ScreenshotHelper.prepareShare(this@MainActivity, bmp, name) }.getOrNull() }
+                        if (intent == null) toast(getString(R.string.screenshot_failed))
+                        else runCatching { startActivity(intent) }.onFailure { toast(getString(R.string.no_app_for_link)) }
+                    }
+                }
+                .setNeutralButton(R.string.screenshot_save) { _, _ ->
+                    lifecycleScope.launch {
+                        val where = withContext(Dispatchers.IO) { runCatching { ScreenshotHelper.save(this@MainActivity, bmp, name) }.getOrNull() }
+                        toast(if (where != null) getString(R.string.screenshot_saved, where) else getString(R.string.screenshot_failed))
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
     }
 
     /** Rezepte neu laden und alle Dienste neu aufbauen (Sitzungen bleiben erhalten). */

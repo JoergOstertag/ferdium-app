@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur dieser Cache-Unterordner ist für andere Apps per content:// lesbar
+     (geteilte Bildschirmfotos, siehe ScreenshotHelper). -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+</paths>
