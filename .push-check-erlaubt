@@ -1,0 +1,10 @@
+# Ausnahmen fuer ~/bin/git-push-check.py (pre-push-Hook), je Zeile ein Regex
+# auf "<pfad>:<art>:<fund>"; bei Geheimnissen ist <fund> nur die Laenge.
+#
+# Platzhalter-Anmeldung des Upstream-Codes fuer den lokalen Server
+# ("Credentials are ignored by the server but the client requires them").
+^src/helpers/serverless-helpers\.ts:passwort:laenge=8$
+^src/internal-server/app/Controllers/Http/UserController\.js:passwort:laenge=8$
+# Beispieladresse im Test "IP-Adressen werden exakt verglichen" (LinkPolicy):
+# sie muss privat sein, um den Fall eines selbst gehosteten Dienstes zu zeigen.
+^android/(CHANGES\.md|core/src/(main|test)/kotlin/io/github/ferdiumandroid/core/(LinkPolicy|CoreTest)\.kt):ip:10\.0\.1\.10$
