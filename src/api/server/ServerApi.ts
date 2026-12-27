@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from 'fs-extra';
 import ms from 'ms';
-import tar from 'tar';
+import { x as extractTar } from 'tar';
 
 import RecipeModel, { type IRecipe } from '../../models/Recipe';
 import RecipePreviewModel, {
@@ -474,7 +474,7 @@ export default class ServerApi {
 
     await sleep(ms('10ms'));
 
-    await tar.x({
+    await extractTar({
       file: archivePath,
       cwd: recipeTempDirectory,
       preservePaths: true,

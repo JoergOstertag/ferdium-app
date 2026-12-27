@@ -156,7 +156,6 @@
     "@types/react-transition-group": "4.4.11",
     "@types/route-parser": "0.1.7",
     "@types/semver": "7.5.8",
-    "@types/tar": "6.1.13",
     "@types/tinycolor2": "1.4.6",
     "@types/uuid": "9.0.8",
     "@types/validator": "13.12.2",
