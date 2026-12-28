@@ -1,5 +1,48 @@
 overrides:
   usocket: _EXCLUDED_
+  # Sicherheitsupdates fuer indirekte Abhaengigkeiten, deren Elternpaket keine
+  # neuere Version hat. Entfaellt, sobald das Elternpaket nachzieht.
+  '@babel/core@7': ^7.29.6
+  '@babel/helpers@7': ^7.29.6
+  '@babel/runtime@7': ^7.29.6
+  '@sentry/browser@7': 7.120.4
+  '@sentry/core@7': 7.120.4
+  '@sentry/node@7': 7.120.4
+  '@sentry/types@7': 7.120.4
+  '@sentry/utils@7': 7.120.4
+  ajv@6: ^6.14.0
+  axios@1: ^1.22.0
+  braces@3: ^3.0.3
+  cookie@0: ^0.7.2
+  cross-spawn@6: ^6.0.8
+  cross-spawn@7: ^7.1.1
+  ejs@3: ^3.1.10
+  findup-sync@3: ^5.0.0
+  flatted@3: ^3.4.2
+  http-cache-semantics@4: ^4.3.0
+  micromatch@4: ^4.0.8
+  minimatch@9: ^11.0.8
+  minimatch@10: ^11.0.8
+  node-gyp@10: ^12.4.0
+  multiparty@4: ^4.3.1
+  path-to-regexp@2: ^3.3.0
+  path-to-regexp@6: ^6.3.0
+  picomatch@2: ^2.3.2
+  semver@5: ^5.7.3
+  semver@6: ^6.3.2
+  semver@7: ^7.8.6
+  send@0: ^0.19.0
+  serve-static@1: ^1.16.0
+  set-value@1: ^2.0.1
+  socks@2: ^2.8.11
+  tar@6: ^8.0.3
+  tar@7: ^8.0.3
+  tmp@0: ^0.2.7
+  useragent>request: '-'
+  uuid@8: ^11.1.1
+  websocket-driver@0: ^0.8.0
+  xml2js@0: ^0.6.2
+  yaml@1: ^1.10.3
 
 peerDependencyRules:
   allowedVersions:

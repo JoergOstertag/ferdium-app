@@ -103,7 +103,7 @@ SCSS files in `src/styles/`. MUI (Material-UI) 5 for component library. Emotion 
 
 ## Testing
 
-Jest with `esbuild-runner/jest` transform. Tests in `src/` (colocated) and `test/` directories. Node test environment. Internal server tests currently skipped (see `jest.config.js`).
+Jest with an esbuild transform (`scripts/jest-esbuild-transform.js`). Tests in `src/` (colocated) and `test/` directories. Node test environment. Internal server tests currently skipped (see `jest.config.js`).
 
 ## Code Quality
 
