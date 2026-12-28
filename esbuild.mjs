@@ -98,8 +98,27 @@ const runEsbuild = async () => {
     'src/styles/animations.scss',
   );
 
+  const plugins = [sassPlugin(), ...staticAssets()];
+  if (isDev) {
+    let isFirstBuild = true;
+    plugins.push({
+      name: 'watch-reload',
+      setup(build) {
+        build.onEnd(result => {
+          if (result.errors.length > 0) {
+            log(chalk.red(`watch build failed: ${result.errors[0].text}`));
+          } else if (!isFirstBuild) {
+            log(chalk.blue('watch build success'));
+            livereload.reload();
+          }
+          isFirstBuild = false;
+        });
+      },
+    });
+  }
+
   // Run build
-  await esbuild.build({
+  const context = await esbuild.context({
     entryPoints,
     format: 'cjs',
     minify: false,
@@ -107,31 +126,22 @@ const runEsbuild = async () => {
     minifyIdentifiers: true,
     keepNames: true,
     outdir: outDir,
-    watch: isDev && {
-      onRebuild(error, result) {
-        if (error) {
-          log(chalk.red(`watch build failed: ${error}`));
-        } else {
-          log(chalk.blue('watch build success:'), result);
-          livereload.reload();
-        }
-      },
-    },
-    incremental: isDev,
-    plugins: [sassPlugin(), ...staticAssets()],
+    plugins,
   });
+  await context.rebuild();
 
   if (isDev) {
-    const serveResult = await esbuild.serve(
-      {
-        servedir: outDir,
-        port: 8080,
-      },
-      {},
-    );
-    log(chalk.green(`Listening on ${serveResult.host}:${serveResult.port}`));
+    await context.watch();
+    // Only reachable from this machine
+    const { port } = await context.serve({
+      servedir: outDir,
+      host: '127.0.0.1',
+      port: 8080,
+    });
+    log(chalk.green(`Listening on 127.0.0.1:${port}`));
     livereload.listen();
   } else {
+    await context.dispose();
     const endTime = performance.now();
     const duration = endTime - startTime;
     log(

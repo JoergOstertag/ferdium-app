@@ -32,7 +32,6 @@ module.exports = {
   ],
 
   transform: {
-    '^.+\\.tsx?$': 'esbuild-runner/jest',
-    '^.+\\.ts?$': 'esbuild-runner/jest',
+    '^.+\\.tsx?$': '<rootDir>/scripts/jest-esbuild-transform.js',
   },
 };
